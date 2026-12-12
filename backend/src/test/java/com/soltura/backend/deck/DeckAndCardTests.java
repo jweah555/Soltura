@@ -37,8 +37,8 @@ class DeckAndCardTests extends ApiTestBase {
     void createsEditsAndDeletesCard() throws Exception {
         String token = newUserToken();
         int deckId = createDeck(token);
-        int cardId = createCard(token, deckId);
         createCard(token, deckId);
+        int cardId = createCard(token, deckId);
 
         send(PUT, "/api/cards/" + cardId, token, "{\"front\": \"estás\", \"back\": \"you are\"}")
                 .andExpect(status().isOk())

@@ -24,7 +24,7 @@ public class CardService {
     @Transactional(readOnly = true)
     public Page<CardResponse> list(Long userId, Long deckId, int page, int size) {
         Deck deck = deckService.findOwned(userId, deckId);
-        return cardRepository.findByDeckId(deck.getId(), PageRequest.of(page, size, Sort.by("id")))
+        return cardRepository.findByDeckId(deck.getId(), PageRequest.of(page, size, Sort.by("id").descending()))
                 .map(CardResponse::from);
     }
 

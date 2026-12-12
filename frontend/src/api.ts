@@ -1,0 +1,84 @@
+import { getSession, setSession } from './session'
+import type {
+  AuthResponse,
+  Card,
+  CardInput,
+  CardPage,
+  Deck,
+  Language,
+  Rating,
+  ReviewQueue,
+  ReviewResult,
+} from './types'
+
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const token = path.startsWith('/api/auth/') ? undefined : getSession()?.token
+  const headers: Record<string, string> = {}
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+
+  let response: Response
+  try {
+    response = await fetch(API_URL + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, "Can't reach the server. Check your connection and try again.")
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 && token && getSession()?.token === token) setSession(null)
+    throw new ApiError(response.status, await errorMessage(response))
+  }
+  return response.status === 204 ? (undefined as T) : response.json()
+}
+
+async function errorMessage(response: Response) {
+  const problem = await response.json().catch(() => null)
+  if (problem?.errors) {
+    return Object.entries(problem.errors)
+      .map(([field, message]) => `${field} ${message}`)
+      .join('. ')
+  }
+  return problem?.detail ?? 'Something went wrong. Please try again.'
+}
+
+export const api = {
+  register: (input: { email: string; password: string; displayName: string }) =>
+    request<AuthResponse>('POST', '/api/auth/register', input),
+  login: (input: { email: string; password: string }) =>
+    request<AuthResponse>('POST', '/api/auth/login', input),
+
+  decks: () => request<Deck[]>('GET', '/api/decks'),
+  createDeck: (input: { name: string; language: Language }) =>
+    request<Deck>('POST', '/api/decks', input),
+  renameDeck: (deckId: number, name: string) =>
+    request<Deck>('PUT', `/api/decks/${deckId}`, { name }),
+  deleteDeck: (deckId: number) => request<void>('DELETE', `/api/decks/${deckId}`),
+
+  cards: (deckId: number, page: number) =>
+    request<CardPage>('GET', `/api/decks/${deckId}/cards?page=${page}`),
+  createCard: (deckId: number, input: CardInput) =>
+    request<Card>('POST', `/api/decks/${deckId}/cards`, input),
+  updateCard: (cardId: number, input: CardInput) =>
+    request<Card>('PUT', `/api/cards/${cardId}`, input),
+  deleteCard: (cardId: number) => request<void>('DELETE', `/api/cards/${cardId}`),
+
+  reviewQueue: (deckId: number, limit: number) =>
+    request<ReviewQueue>('GET', `/api/decks/${deckId}/review-queue?limit=${limit}`),
+  review: (cardId: number, rating: Rating, durationMs: number) =>
+    request<ReviewResult>('POST', `/api/cards/${cardId}/reviews`, { rating, durationMs }),
+}
