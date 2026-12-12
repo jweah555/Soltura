@@ -33,7 +33,7 @@ public abstract class ApiTestBase {
     private TokenService tokenService;
 
     @Autowired
-    private EntityManager entityManager;
+    protected EntityManager entityManager;
 
     protected String newUserToken() {
         String email = "test-" + UUID.randomUUID() + "@example.com";

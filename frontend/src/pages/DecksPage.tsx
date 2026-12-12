@@ -1,48 +1,64 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { Flag } from '../components/Flag'
+import { LanguagePicker } from '../components/LanguagePicker'
+import { Ring } from '../components/Ring'
+import { useDecks, useLanguages, useProgress } from '../queries'
 import { LANGUAGE_NAMES, type Language } from '../types'
 
 export function DecksPage() {
-  const decks = useQuery({ queryKey: ['decks'], queryFn: api.decks })
+  const decks = useDecks()
+  const progress = useProgress()
 
   return (
     <>
-      <h1>Your decks</h1>
       {decks.isPending && <p className="muted">Loading decks…</p>}
       <ErrorMessage error={decks.error} onRetry={() => decks.refetch()} />
       {decks.data?.length === 0 && (
         <p className="muted">No decks yet. Name your first one below, then add some cards to it.</p>
       )}
-      {decks.data && decks.data.length > 0 && (
-        <ul className="rows">
-          {decks.data.map((deck) => (
+      <ul className="tiles">
+        {decks.data?.map((deck) => {
+          const count = progress.data?.decks.find((candidate) => candidate.deckId === deck.id)
+          const total = count?.cardCount ?? 0
+          const started = total - (count?.newCount ?? 0)
+          return (
             <li key={deck.id}>
-              <Link to={`/decks/${deck.id}`} className="deck-link">
-                <span className="deck-name">{deck.name}</span>
-                <span className={`language ${deck.language}`}>{LANGUAGE_NAMES[deck.language]}</span>
+              <Link to={`/cards/decks/${deck.id}`} className="tile">
+                <Flag language={deck.language} />
+                <span className="tile-text">
+                  <strong>{deck.name}</strong>
+                  <span className="muted">
+                    {LANGUAGE_NAMES[deck.language]}
+                    {progress.data && (total === 0 ? ', no cards yet' : `, ${started} of ${total} started`)}
+                  </span>
+                </span>
+                {progress.data && <Ring value={started} total={total} />}
               </Link>
             </li>
-          ))}
-        </ul>
-      )}
+          )
+        })}
+      </ul>
       <NewDeckForm />
     </>
   )
 }
 
 function NewDeckForm() {
+  const languages = useLanguages()
   const [name, setName] = useState('')
-  const [language, setLanguage] = useState<Language>('ES')
+  const [chosen, setChosen] = useState<Language | null>(null)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const language = chosen ?? languages.data?.[0]?.language ?? 'ES'
   const create = useMutation({
     mutationFn: () => api.createDeck({ name, language }),
     onSuccess: async (deck) => {
       await queryClient.invalidateQueries({ queryKey: ['decks'] })
-      navigate(`/decks/${deck.id}`)
+      navigate(`/cards/decks/${deck.id}`)
     },
   })
 
@@ -52,21 +68,14 @@ function NewDeckForm() {
   }
 
   return (
-    <section>
+    <section className="panel">
       <h2>New deck</h2>
-      <form className="inline-form" onSubmit={submit}>
-        <label className="grow">
+      <form className="new-deck" onSubmit={submit}>
+        <label>
           Name
           <input value={name} onChange={(event) => setName(event.target.value)} maxLength={100} required />
         </label>
-        <label>
-          Language
-          <select value={language} onChange={(event) => setLanguage(event.target.value as Language)}>
-            {Object.entries(LANGUAGE_NAMES).map(([code, label]) => (
-              <option key={code} value={code}>{label}</option>
-            ))}
-          </select>
-        </label>
+        <LanguagePicker value={language} onChange={setChosen} />
         <button type="submit" className="primary" disabled={create.isPending}>Create deck</button>
       </form>
       <ErrorMessage error={create.error} />

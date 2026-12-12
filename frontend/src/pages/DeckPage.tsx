@@ -1,15 +1,18 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { CardForm } from '../components/CardForm'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { Flag } from '../components/Flag'
+import { useDecks, useProgress } from '../queries'
 import { LANGUAGE_NAMES, type Card, type Deck, type Language } from '../types'
 
 export function DeckPage() {
   const deckId = Number(useParams().deckId)
-  const decks = useQuery({ queryKey: ['decks'], queryFn: api.decks })
+  const decks = useDecks()
   const deck = decks.data?.find((candidate) => candidate.id === deckId)
 
   if (decks.isPending) return <p className="muted">Loading deck…</p>
@@ -18,13 +21,13 @@ export function DeckPage() {
     return (
       <>
         <h1>Deck not found</h1>
-        <p>It may have been deleted. <Link to="/">Back to your decks</Link></p>
+        <p>It may have been deleted. <Link to="/cards/decks">Back to your decks</Link></p>
       </>
     )
   }
   return (
     <>
-      <Link to="/" className="back">Your decks</Link>
+      <Link to="/cards/decks" className="back"><ArrowLeft aria-hidden size={18} />Decks</Link>
       <DeckHeader key={deck.id} deck={deck} />
       <StudyPanel deckId={deck.id} />
       <Cards key={`cards-${deck.id}`} deck={deck} />
@@ -49,7 +52,7 @@ function DeckHeader({ deck }: { deck: Deck }) {
   const remove = useMutation({
     mutationFn: () => api.deleteDeck(deck.id),
     onSuccess: () => {
-      navigate('/')
+      navigate('/cards/decks')
       return refreshDecks()
     },
   })
@@ -74,8 +77,11 @@ function DeckHeader({ deck }: { deck: Deck }) {
   }
   return (
     <div className="deck-header">
-      <h1>{deck.name}</h1>
-      <span className={`language ${deck.language}`}>{LANGUAGE_NAMES[deck.language]}</span>
+      <Flag language={deck.language} size={56} />
+      <div>
+        <h1>{deck.name}</h1>
+        <p className="muted">{LANGUAGE_NAMES[deck.language]}</p>
+      </div>
       <div className="actions">
         <button
           type="button"
@@ -100,22 +106,19 @@ function DeckHeader({ deck }: { deck: Deck }) {
 }
 
 function StudyPanel({ deckId }: { deckId: number }) {
-  const counts = useQuery({
-    queryKey: ['review-counts', deckId],
-    queryFn: () => api.reviewQueue(deckId, 1),
-    staleTime: 0,
-  })
-  if (counts.isPending) return <p className="study muted">Checking what's due…</p>
-  if (!counts.data) return <ErrorMessage error={counts.error} onRetry={() => counts.refetch()} />
+  const progress = useProgress()
+  if (progress.isPending) return <p className="study muted">Checking what’s due…</p>
+  if (!progress.data) return <ErrorMessage error={progress.error} onRetry={() => progress.refetch()} />
 
-  const { dueCount, newCount } = counts.data
+  const counts = progress.data.decks.find((candidate) => candidate.deckId === deckId)
+  const { dueCount, newCount } = counts ?? { dueCount: 0, newCount: 0 }
   if (dueCount + newCount === 0) return <p className="study muted">Nothing to study right now.</p>
   return (
     <div className="study">
       <p>
         <strong>{dueCount}</strong> due, <strong>{newCount}</strong> new
       </p>
-      <Link to={`/decks/${deckId}/review`} className="button primary">Study now</Link>
+      <Link to={`/cards/decks/${deckId}/review`} className="button primary">Study now</Link>
     </div>
   )
 }
@@ -132,7 +135,7 @@ function Cards({ deck }: { deck: Deck }) {
   async function refresh() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['cards', deck.id] }),
-      queryClient.invalidateQueries({ queryKey: ['review-counts', deck.id] }),
+      queryClient.invalidateQueries({ queryKey: ['progress'] }),
     ])
   }
 
@@ -141,7 +144,7 @@ function Cards({ deck }: { deck: Deck }) {
 
   return (
     <>
-      <section>
+      <section className="panel">
         <h2>Add a card</h2>
         <CardForm
           language={deck.language}

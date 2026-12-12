@@ -1,0 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
+import { api } from './api'
+
+export const useDecks = () => useQuery({ queryKey: ['decks'], queryFn: api.decks })
+
+export const useProgress = () => useQuery({ queryKey: ['progress'], queryFn: api.progress })
+
+export const useLanguages = () => useQuery({ queryKey: ['languages'], queryFn: api.languages })

@@ -90,6 +90,35 @@ class ReviewControllerTests extends ApiTestBase {
         send(POST, "/api/cards/" + cardId + "/reviews", owner, "{}").andExpect(status().isBadRequest());
     }
 
+    @Test
+    void reportsProgress() throws Exception {
+        String token = newUserToken();
+        int deckId = createDeck(token);
+        int reviewed = createCard(token, deckId);
+        createCard(token, deckId);
+        review(token, reviewed, "GOOD").andExpect(status().isOk());
+        makeDue(reviewed);
+        jdbcTemplate.update(
+                "update review_logs set reviewed_at = now() - interval '1 day' where card_id = ?", reviewed);
+        review(token, reviewed, "GOOD").andExpect(status().isOk());
+        makeDue(reviewed);
+
+        send(GET, "/api/progress?zone=America/New_York", token, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.streakDays").value(2))
+                .andExpect(jsonPath("$.week.length()").value(7))
+                .andExpect(jsonPath("$.week[5].reviews").value(1))
+                .andExpect(jsonPath("$.week[6].reviews").value(1))
+                .andExpect(jsonPath("$.decks[0].deckId").value(deckId))
+                .andExpect(jsonPath("$.decks[0].cardCount").value(2))
+                .andExpect(jsonPath("$.decks[0].newCount").value(1))
+                .andExpect(jsonPath("$.decks[0].dueCount").value(1));
+        send(GET, "/api/progress", newUserToken(), null)
+                .andExpect(jsonPath("$.streakDays").value(0))
+                .andExpect(jsonPath("$.decks.length()").value(0));
+        send(GET, "/api/progress?zone=Nowhere", token, null).andExpect(status().isBadRequest());
+    }
+
     private ResultActions queue(String token, int deckId) throws Exception {
         return send(GET, "/api/decks/" + deckId + "/review-queue", token, null);
     }
@@ -100,6 +129,7 @@ class ReviewControllerTests extends ApiTestBase {
     }
 
     private void makeDue(int cardId) {
+        entityManager.flush();
         jdbcTemplate.update(
                 "update card_progress set due_at = now() - interval '1 minute' where card_id = ?", cardId);
     }

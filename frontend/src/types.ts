@@ -1,6 +1,32 @@
 export type Language = 'EN' | 'ES' | 'FR'
 export type Rating = 'AGAIN' | 'HARD' | 'GOOD' | 'EASY'
 
+export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
+export type Level = (typeof LEVELS)[number]
+
+export interface UserLanguage {
+  language: Language
+  level: Level
+}
+
+export interface DeckCounts {
+  deckId: number
+  cardCount: number
+  newCount: number
+  dueCount: number
+}
+
+export interface DailyReviews {
+  date: string
+  reviews: number
+}
+
+export interface Progress {
+  streakDays: number
+  week: DailyReviews[]
+  decks: DeckCounts[]
+}
+
 export interface User {
   id: number
   email: string
@@ -51,3 +77,5 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
   ES: 'Spanish',
   FR: 'French',
 }
+
+export const LANGUAGES = Object.keys(LANGUAGE_NAMES) as Language[]

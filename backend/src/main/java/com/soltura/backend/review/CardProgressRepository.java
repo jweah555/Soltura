@@ -40,4 +40,17 @@ public interface CardProgressRepository extends JpaRepository<CardProgress, Long
             and not exists (select 1 from CardProgress p where p.card = c and p.user.id = :userId)
             """)
     long countNewCards(Long userId, Long deckId);
+
+    @Query("""
+            select new com.soltura.backend.review.DeckCounts(
+                c.deck.id,
+                count(c),
+                count(c) - count(p),
+                count(case when p.dueAt <= :now then 1 end))
+            from Card c
+            left join CardProgress p on p.card = c and p.user.id = :userId
+            where c.deck.user.id = :userId
+            group by c.deck.id
+            """)
+    List<DeckCounts> countByDeck(Long userId, Instant now);
 }

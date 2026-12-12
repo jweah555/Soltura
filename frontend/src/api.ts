@@ -6,9 +6,12 @@ import type {
   CardPage,
   Deck,
   Language,
+  Level,
+  Progress,
   Rating,
   ReviewQueue,
   ReviewResult,
+  UserLanguage,
 } from './types'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
@@ -61,6 +64,18 @@ export const api = {
     request<AuthResponse>('POST', '/api/auth/register', input),
   login: (input: { email: string; password: string }) =>
     request<AuthResponse>('POST', '/api/auth/login', input),
+
+  progress: () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    return request<Progress>('GET', `/api/progress?zone=${encodeURIComponent(zone)}`)
+  },
+
+  languages: () => request<UserLanguage[]>('GET', '/api/languages'),
+  addLanguage: (language: Language, level: Level) =>
+    request<UserLanguage>('POST', '/api/languages', { language, level }),
+  updateLanguage: (language: Language, level: Level) =>
+    request<UserLanguage>('PUT', `/api/languages/${language}`, { level }),
+  removeLanguage: (language: Language) => request<void>('DELETE', `/api/languages/${language}`),
 
   decks: () => request<Deck[]>('GET', '/api/decks'),
   createDeck: (input: { name: string; language: Language }) =>

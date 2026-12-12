@@ -1,9 +1,18 @@
-import { Link, Navigate, Outlet, Route, Routes } from 'react-router'
+import { Navigate, Outlet, Route, Routes } from 'react-router'
+import { FlashcardsLayout } from './components/FlashcardsLayout'
+import { Frame } from './components/Frame'
+import { Shell } from './components/Shell'
+import { READER, SENTENCES } from './features'
 import { AuthPage } from './pages/AuthPage'
 import { DeckPage } from './pages/DeckPage'
 import { DecksPage } from './pages/DecksPage'
+import { HomePage } from './pages/HomePage'
+import { PlannedFeaturePage } from './pages/PlannedFeaturePage'
+import { ProfilePage } from './pages/ProfilePage'
+import { ProgressPage } from './pages/ProgressPage'
 import { ReviewPage } from './pages/ReviewPage'
-import { setSession, useSession } from './session'
+import { StudyPage } from './pages/StudyPage'
+import { useSession } from './session'
 
 export default function App() {
   return (
@@ -13,9 +22,19 @@ export default function App() {
         <Route path="/register" element={<AuthPage key="register" mode="register" />} />
       </Route>
       <Route element={<SignedIn />}>
-        <Route index element={<DecksPage />} />
-        <Route path="/decks/:deckId" element={<DeckPage />} />
-        <Route path="/decks/:deckId/review" element={<ReviewPage />} />
+        <Route element={<Shell />}>
+          <Route index element={<HomePage />} />
+          <Route path="/cards" element={<FlashcardsLayout />}>
+            <Route index element={<StudyPage />} />
+            <Route path="decks" element={<DecksPage />} />
+            <Route path="progress" element={<ProgressPage />} />
+          </Route>
+          <Route path="/cards/decks/:deckId" element={<DeckPage />} />
+          <Route path="/reader" element={<PlannedFeaturePage key="reader" feature={READER} />} />
+          <Route path="/sentences" element={<PlannedFeaturePage key="sentences" feature={SENTENCES} />} />
+          <Route path="/profile" element={<ProfilePage />} />
+        </Route>
+        <Route path="/cards/decks/:deckId/review" element={<ReviewPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
@@ -27,18 +46,10 @@ function SignedOut() {
 }
 
 function SignedIn() {
-  const session = useSession()
-  if (!session) return <Navigate to="/login" replace />
+  if (!useSession()) return <Navigate to="/login" replace />
   return (
-    <>
-      <header className="topbar">
-        <Link to="/" className="wordmark">Soltura</Link>
-        <span className="topbar-user">{session.user.displayName}</span>
-        <button type="button" className="quiet" onClick={() => setSession(null)}>Log out</button>
-      </header>
-      <main>
-        <Outlet />
-      </main>
-    </>
+    <Frame>
+      <Outlet />
+    </Frame>
   )
 }

@@ -1,8 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { useDecks } from '../queries'
 import type { Card, Language, Rating, ReviewResult } from '../types'
 
 const BATCH_SIZE = 20
@@ -18,8 +20,9 @@ const RATINGS: { rating: Rating; label: string }[] = [
 export function ReviewPage() {
   const deckId = Number(useParams().deckId)
   const [index, setIndex] = useState(0)
+  const [reviewed, setReviewed] = useState(0)
   const [dueTimes, setDueTimes] = useState<Record<number, string>>({})
-  const decks = useQuery({ queryKey: ['decks'], queryFn: api.decks })
+  const decks = useDecks()
   const queue = useQuery({
     queryKey: ['review-queue', deckId],
     queryFn: () => api.reviewQueue(deckId, BATCH_SIZE),
@@ -35,50 +38,63 @@ export function ReviewPage() {
 
   function advance(result?: ReviewResult) {
     if (result) setDueTimes((times) => ({ ...times, [result.cardId]: result.dueAt }))
+    setReviewed(reviewed + 1)
     setIndex(index + 1)
     if (queue.data && index + 1 >= queue.data.cards.length) void loadMore()
   }
 
-  const backLink = <Link to={`/decks/${deckId}`} className="back">Back to deck</Link>
-
-  if (queue.isError) {
-    return (
-      <>
-        {backLink}
-        <ErrorMessage error={queue.error} onRetry={loadMore} />
-      </>
-    )
-  }
+  const deckPath = `/cards/decks/${deckId}`
+  const deck = decks.data?.find((candidate) => candidate.id === deckId)
   const card = queue.data?.cards[index]
-  if (queue.data && card) {
-    const remaining = queue.data.dueCount + queue.data.newCount - index
-    return (
-      <div className="review">
-        <div className="review-top">
-          {backLink}
-          <span className="muted">{remaining} left</span>
+  const remaining = queue.data ? Math.max(queue.data.dueCount + queue.data.newCount - index, 0) : 0
+  const nextDue = Object.values(dueTimes).sort()[0]
+
+  function content() {
+    if (queue.isError) {
+      return (
+        <div className="review-message">
+          <ErrorMessage error={queue.error} onRetry={loadMore} />
         </div>
+      )
+    }
+    if (card) {
+      return (
         <ReviewCard
           key={`${queue.dataUpdatedAt}-${card.id}`}
           card={card}
-          language={decks.data?.find((deck) => deck.id === deckId)?.language}
+          language={deck?.language}
           onDone={advance}
         />
+      )
+    }
+    if (queue.isFetching) return <p className="review-loading">Loading cards…</p>
+    return (
+      <div className="review-message">
+        <h1>All caught up</h1>
+        <p className="muted">
+          {nextDue ? `Your next card from this session is due ${formatDue(nextDue)}.` : 'Nothing is due in this deck right now.'}
+        </p>
+        <Link to={deckPath} className="button primary">Back to deck</Link>
+        <button type="button" className="quiet" onClick={loadMore}>Check for due cards</button>
       </div>
     )
   }
-  if (queue.isFetching || !queue.data) return <p className="muted">Loading cards…</p>
 
-  const nextDue = Object.values(dueTimes).sort()[0]
   return (
-    <div className="done">
-      <h1>All caught up</h1>
-      <p>{nextDue ? `Your next card from this session is due ${formatDue(nextDue)}.` : 'Nothing is due in this deck right now.'}</p>
-      <div className="form-actions">
-        <Link to={`/decks/${deckId}`} className="button primary">Back to deck</Link>
-        <button type="button" className="quiet" onClick={loadMore}>Check for due cards</button>
-      </div>
-    </div>
+    <main className="review">
+      <header>
+        <Link to={deckPath} className="round" aria-label="Stop studying">
+          <X aria-hidden size={22} />
+        </Link>
+        <progress
+          aria-label="Session progress"
+          value={reviewed}
+          max={Math.max(reviewed + remaining, 1)}
+        />
+        <span>{remaining} left</span>
+      </header>
+      {content()}
+    </main>
   )
 }
 
