@@ -13,7 +13,7 @@ WORKDIR /app
 COPY --from=build --chown=soltura /build/app ./
 RUN chown soltura /app
 USER soltura
-ENV JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=45 -XX:MaxMetaspaceSize=160m -Xss512k"
+ENV JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xmx230m -XX:MaxMetaspaceSize=160m -Xss512k"
 RUN DB_URL=jdbc:postgresql://localhost/none DB_USERNAME=none DB_PASSWORD=none JWT_SECRET=dHJhaW5pbmc= \
     java -XX:AOTCacheOutput=app.aot \
     -Dspring.context.exit=onRefresh \

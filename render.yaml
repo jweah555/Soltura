@@ -30,7 +30,7 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_URL
-        value: https://soltura-api.onrender.com
+        value: https://soltura-api-2i3t.onrender.com
       - key: NODE_VERSION
         value: 22.17.1
     routes:
