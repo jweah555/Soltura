@@ -7,12 +7,14 @@ import { AuthPage } from './pages/AuthPage'
 import { DeckPage } from './pages/DeckPage'
 import { DecksPage } from './pages/DecksPage'
 import { FlipPage } from './pages/FlipPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { ImportDeckPage } from './pages/ImportDeckPage'
 import { ImportPage } from './pages/ImportPage'
 import { PlannedFeaturePage } from './pages/PlannedFeaturePage'
 import { ProfilePage } from './pages/ProfilePage'
 import { ProgressPage } from './pages/ProgressPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { StudyPage } from './pages/StudyPage'
 import { SuggestedDecksPage } from './pages/SuggestedDecksPage'
@@ -24,7 +26,9 @@ export default function App() {
       <Route element={<SignedOut />}>
         <Route path="/login" element={<AuthPage key="login" mode="login" />} />
         <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<SignedIn />}>
         <Route element={<Shell />}>
           <Route index element={<HomePage />} />

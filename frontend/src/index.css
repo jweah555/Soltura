@@ -1467,6 +1467,10 @@ kbd {
   margin-inline: auto;
 }
 
+.auth-sheet > :is(h1, p) + p {
+  margin-top: 0.75rem;
+}
+
 .auth form {
   display: grid;
   gap: 1rem;

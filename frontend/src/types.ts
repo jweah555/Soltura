@@ -37,6 +37,11 @@ export interface User {
   newCardsPerDay: number
 }
 
+export interface AuthOptions {
+  signupsEnabled: boolean
+  passwordResetEnabled: boolean
+}
+
 export interface AuthResponse {
   token: string
   user: User

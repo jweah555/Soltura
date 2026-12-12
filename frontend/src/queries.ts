@@ -35,4 +35,6 @@ export function useStudyBlock(): StudyBlock {
   return current.data ?? null
 }
 
+export const useAuthOptions = () => useQuery({ queryKey: ['auth-options'], queryFn: api.authOptions })
+
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.me })

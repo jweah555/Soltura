@@ -13,6 +13,7 @@ import {
 import { getOffline, ready } from './offline/store'
 import { getSession, setSession } from './session'
 import type {
+  AuthOptions,
   AuthResponse,
   Card,
   CardInput,
@@ -131,6 +132,10 @@ export const api = {
     request<AuthResponse>('POST', '/api/auth/register', input),
   login: (input: { email: string; password: string }) =>
     request<AuthResponse>('POST', '/api/auth/login', input),
+  authOptions: () => request<AuthOptions>('GET', '/api/auth/options'),
+  forgotPassword: (email: string) => request<void>('POST', '/api/auth/forgot-password', { email }),
+  resetPassword: (input: { token: string; password: string }) =>
+    request<void>('POST', '/api/auth/reset-password', input),
 
   me: () => withSavedCopy(fresh.me, savedUser),
   setNewCardsPerDay: (newCardsPerDay: number) => request<User>('PUT', '/api/users/me', { newCardsPerDay }),

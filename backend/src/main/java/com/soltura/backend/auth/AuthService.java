@@ -3,6 +3,7 @@ package com.soltura.backend.auth;
 import com.soltura.backend.user.User;
 import com.soltura.backend.user.UserRepository;
 import com.soltura.backend.user.UserResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,16 +21,26 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final boolean signupsEnabled;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, TokenService tokenService) {
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            TokenService tokenService,
+            @Value("${app.signups-enabled}") boolean signupsEnabled) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
+        this.signupsEnabled = signupsEnabled;
+    }
+
+    public boolean signupsEnabled() {
+        return signupsEnabled;
     }
 
     public AuthResponse register(RegisterRequest request) {
-        if (request.password().getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is too long");
+        if (!signupsEnabled) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "New sign-ups are closed right now");
         }
         String email = request.email().toLowerCase(Locale.ROOT);
         if (userRepository.findByEmail(email).isPresent()) {
@@ -37,7 +48,7 @@ public class AuthService {
         }
         User user = new User(
                 email,
-                passwordEncoder.encode(request.password()),
+                hashPassword(request.password()),
                 request.displayName().strip(),
                 request.nativeLanguage());
         try {
@@ -52,6 +63,13 @@ public class AuthService {
                 .filter(user -> passwordEncoder.matches(request.password(), user.getPasswordHash()))
                 .map(this::respond)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Incorrect email or password"));
+    }
+
+    String hashPassword(String password) {
+        if (password.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is too long");
+        }
+        return passwordEncoder.encode(password);
     }
 
     private AuthResponse respond(User user) {
