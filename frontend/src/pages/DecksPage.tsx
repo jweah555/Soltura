@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FileUp } from 'lucide-react'
+import { FileUp, Library } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api'
@@ -16,11 +16,14 @@ export function DecksPage() {
 
   return (
     <>
-      <Link to="/cards/import" className="button import-deck"><FileUp aria-hidden size={18} />Import a deck</Link>
+      <div className="deck-actions">
+        <Link to="/cards/suggested" className="button"><Library aria-hidden size={18} />Suggested decks</Link>
+        <Link to="/cards/import" className="button"><FileUp aria-hidden size={18} />Import a deck</Link>
+      </div>
       {decks.isPending && <p className="muted">Loading decks…</p>}
       <ErrorMessage error={decks.error} onRetry={() => decks.refetch()} />
       {decks.data?.length === 0 && (
-        <p className="muted">No decks yet. Import one from a file, or name your first one below.</p>
+        <p className="muted">No decks yet. Add a suggested deck, import one from a file, or name your first one below.</p>
       )}
       <ul className="tiles">
         {decks.data?.map((deck) => {

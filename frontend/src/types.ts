@@ -46,6 +46,15 @@ export interface Deck {
   name: string
 }
 
+export interface SuggestedDeck {
+  id: number
+  language: Language
+  name: string
+  description: string
+  cardCount: number
+  deckId: number | null
+}
+
 export interface Card {
   id: number
   deckId: number

@@ -3,6 +3,9 @@ import { api } from './api'
 
 export const useDecks = () => useQuery({ queryKey: ['decks'], queryFn: api.decks })
 
+export const useSuggestedDecks = () =>
+  useQuery({ queryKey: ['suggested-decks'], queryFn: api.suggestedDecks, refetchOnMount: 'always' })
+
 export const useProgress = () => useQuery({ queryKey: ['progress'], queryFn: api.progress })
 
 export const useLanguages = () => useQuery({ queryKey: ['languages'], queryFn: api.languages })

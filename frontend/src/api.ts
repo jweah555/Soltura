@@ -13,6 +13,7 @@ import type {
   Rating,
   ReviewQueue,
   ReviewResult,
+  SuggestedDeck,
   User,
   UserLanguage,
 } from './types'
@@ -90,6 +91,10 @@ export const api = {
   renameDeck: (deckId: number, name: string) =>
     request<Deck>('PUT', `/api/decks/${deckId}`, { name }),
   deleteDeck: (deckId: number) => request<void>('DELETE', `/api/decks/${deckId}`),
+
+  suggestedDecks: () => request<SuggestedDeck[]>('GET', '/api/suggested-decks'),
+  addSuggestedDeck: (suggestedDeckId: number) =>
+    request<{ deckId: number }>('POST', `/api/suggested-decks/${suggestedDeckId}/add`),
 
   cards: (deckId: number, page: number, search: string) =>
     request<CardPage>('GET', `/api/decks/${deckId}/cards?page=${page}&search=${encodeURIComponent(search)}`),

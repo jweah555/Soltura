@@ -15,6 +15,7 @@ import { ProfilePage } from './pages/ProfilePage'
 import { ProgressPage } from './pages/ProgressPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { StudyPage } from './pages/StudyPage'
+import { SuggestedDecksPage } from './pages/SuggestedDecksPage'
 import { useSession } from './session'
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
             <Route path="decks" element={<DecksPage />} />
             <Route path="progress" element={<ProgressPage />} />
           </Route>
+          <Route path="/cards/suggested" element={<SuggestedDecksPage />} />
           <Route path="/cards/import" element={<ImportDeckPage />} />
           <Route path="/cards/decks/:deckId" element={<DeckPage />} />
           <Route path="/cards/decks/:deckId/import" element={<ImportPage />} />

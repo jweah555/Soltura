@@ -784,8 +784,22 @@ a.tile:hover {
   width: 7rem;
 }
 
-.import-deck {
-  justify-self: start;
+.deck-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.suggestion {
+  flex-wrap: wrap;
+}
+
+.suggestion .tile-text {
+  flex-basis: 12rem;
+}
+
+.suggestion .error {
+  flex-basis: 100%;
 }
 
 .new-deck {
