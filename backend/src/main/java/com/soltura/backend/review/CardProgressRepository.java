@@ -13,6 +13,8 @@ public interface CardProgressRepository extends JpaRepository<CardProgress, Long
 
     Optional<CardProgress> findByUserIdAndCardId(Long userId, Long cardId);
 
+    long countByUserIdAndStartedAtGreaterThanEqual(Long userId, Instant startedAt);
+
     @Query("""
             select p.card from CardProgress p
             where p.user.id = :userId and p.card.deck.id = :deckId and p.dueAt <= :now

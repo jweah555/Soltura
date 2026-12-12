@@ -5,12 +5,14 @@ import type {
   CardInput,
   CardPage,
   Deck,
+  ImportResult,
   Language,
   Level,
   Progress,
   Rating,
   ReviewQueue,
   ReviewResult,
+  User,
   UserLanguage,
 } from './types'
 
@@ -59,16 +61,18 @@ async function errorMessage(response: Response) {
   return problem?.detail ?? 'Something went wrong. Please try again.'
 }
 
+const timeZone = () => encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)
+
 export const api = {
   register: (input: { email: string; password: string; displayName: string }) =>
     request<AuthResponse>('POST', '/api/auth/register', input),
   login: (input: { email: string; password: string }) =>
     request<AuthResponse>('POST', '/api/auth/login', input),
 
-  progress: () => {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    return request<Progress>('GET', `/api/progress?zone=${encodeURIComponent(zone)}`)
-  },
+  me: () => request<User>('GET', '/api/users/me'),
+  setNewCardsPerDay: (newCardsPerDay: number) => request<User>('PUT', '/api/users/me', { newCardsPerDay }),
+
+  progress: () => request<Progress>('GET', `/api/progress?zone=${timeZone()}`),
 
   languages: () => request<UserLanguage[]>('GET', '/api/languages'),
   addLanguage: (language: Language, level: Level) =>
@@ -88,12 +92,14 @@ export const api = {
     request<CardPage>('GET', `/api/decks/${deckId}/cards?page=${page}`),
   createCard: (deckId: number, input: CardInput) =>
     request<Card>('POST', `/api/decks/${deckId}/cards`, input),
+  importCards: (deckId: number, cards: CardInput[]) =>
+    request<ImportResult>('POST', `/api/decks/${deckId}/cards/import`, { cards }),
   updateCard: (cardId: number, input: CardInput) =>
     request<Card>('PUT', `/api/cards/${cardId}`, input),
   deleteCard: (cardId: number) => request<void>('DELETE', `/api/cards/${cardId}`),
 
   reviewQueue: (deckId: number, limit: number) =>
-    request<ReviewQueue>('GET', `/api/decks/${deckId}/review-queue?limit=${limit}`),
+    request<ReviewQueue>('GET', `/api/decks/${deckId}/review-queue?limit=${limit}&zone=${timeZone()}`),
   review: (cardId: number, rating: Rating, durationMs: number) =>
     request<ReviewResult>('POST', `/api/cards/${cardId}/reviews`, { rating, durationMs }),
 }

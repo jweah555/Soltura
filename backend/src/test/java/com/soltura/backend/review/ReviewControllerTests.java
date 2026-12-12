@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -88,6 +89,37 @@ class ReviewControllerTests extends ApiTestBase {
         review(other, cardId, "GOOD").andExpect(status().isNotFound());
         review(owner, cardId, "PERFECT").andExpect(status().isBadRequest());
         send(POST, "/api/cards/" + cardId + "/reviews", owner, "{}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void limitsNewCardsPerDay() throws Exception {
+        String token = newUserToken();
+        int deckId = createDeck(token);
+        int first = createCard(token, deckId);
+        createCard(token, deckId);
+        createCard(token, deckId);
+        send(GET, "/api/users/me", token, null).andExpect(jsonPath("$.newCardsPerDay").value(20));
+        send(PUT, "/api/users/me", token, "{\"newCardsPerDay\": 2}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.newCardsPerDay").value(2));
+        send(PUT, "/api/users/me", token, "{\"newCardsPerDay\": -1}").andExpect(status().isBadRequest());
+
+        queue(token, deckId)
+                .andExpect(jsonPath("$.newCount").value(2))
+                .andExpect(jsonPath("$.cards.length()").value(2));
+        review(token, first, "GOOD").andExpect(status().isOk());
+        queue(token, deckId).andExpect(jsonPath("$.newCount").value(1));
+        send(GET, "/api/progress", token, null).andExpect(jsonPath("$.newCardsLeftToday").value(1));
+
+        send(PUT, "/api/users/me", token, "{\"newCardsPerDay\": 1}").andExpect(status().isOk());
+        makeDue(first);
+        queue(token, deckId)
+                .andExpect(jsonPath("$.dueCount").value(1))
+                .andExpect(jsonPath("$.newCount").value(0))
+                .andExpect(jsonPath("$.cards.length()").value(1));
+
+        jdbcTemplate.update("update card_progress set started_at = now() - interval '2 days' where card_id = ?", first);
+        queue(token, deckId).andExpect(jsonPath("$.newCount").value(1));
     }
 
     @Test

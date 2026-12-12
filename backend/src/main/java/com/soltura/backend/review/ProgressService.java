@@ -1,9 +1,8 @@
 package com.soltura.backend.review;
 
-import org.springframework.http.HttpStatus;
+import com.soltura.backend.common.TimeZones;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -20,19 +19,22 @@ public class ProgressService {
 
     private final ReviewLogRepository reviewLogRepository;
     private final CardProgressRepository cardProgressRepository;
+    private final NewCardLimit newCardLimit;
 
-    public ProgressService(ReviewLogRepository reviewLogRepository, CardProgressRepository cardProgressRepository) {
+    public ProgressService(
+            ReviewLogRepository reviewLogRepository,
+            CardProgressRepository cardProgressRepository,
+            NewCardLimit newCardLimit) {
         this.reviewLogRepository = reviewLogRepository;
         this.cardProgressRepository = cardProgressRepository;
+        this.newCardLimit = newCardLimit;
     }
 
     @Transactional(readOnly = true)
     public ProgressResponse progress(Long userId, String zone) {
-        if (!ZoneId.getAvailableZoneIds().contains(zone)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown time zone");
-        }
+        ZoneId zoneId = TimeZones.parse(zone);
         Instant now = Instant.now();
-        LocalDate today = LocalDate.ofInstant(now, ZoneId.of(zone));
+        LocalDate today = LocalDate.ofInstant(now, zoneId);
         Map<LocalDate, Long> reviewsByDay = reviewLogRepository.countByDay(userId, zone).stream()
                 .collect(Collectors.toMap(row -> LocalDate.parse(row.getDay()), ReviewLogRepository.DayCount::getReviews));
         List<DailyReviews> week = IntStream.range(0, WEEK_DAYS)
@@ -40,7 +42,10 @@ public class ProgressService {
                 .map(date -> new DailyReviews(date, reviewsByDay.getOrDefault(date, 0L)))
                 .toList();
         return new ProgressResponse(
-                streak(reviewsByDay, today), week, cardProgressRepository.countByDeck(userId, now));
+                streak(reviewsByDay, today),
+                newCardLimit.remaining(userId, zoneId, now),
+                week,
+                cardProgressRepository.countByDeck(userId, now));
     }
 
     static int streak(Map<LocalDate, Long> reviewsByDay, LocalDate today) {

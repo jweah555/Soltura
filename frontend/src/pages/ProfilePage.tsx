@@ -1,14 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
 import { api } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
-import { useLanguages } from '../queries'
+import { useLanguages, useMe } from '../queries'
 import { setSession, useSession } from '../session'
 import { LANGUAGE_NAMES, LANGUAGES, LEVELS, type Language, type Level } from '../types'
 
 export function ProfilePage() {
   const session = useSession()
   const languages = useLanguages()
+  const me = useMe()
 
   return (
     <>
@@ -30,10 +32,50 @@ export function ProfilePage() {
           </ul>
         )}
       </section>
+      <section className="panel">
+        <h2>New cards per day</h2>
+        <p className="muted">How many cards you start each day, across all your decks. Reviews don’t count.</p>
+        <ErrorMessage error={me.error} onRetry={() => me.refetch()} />
+        {me.data && <NewCardsForm perDay={me.data.newCardsPerDay} />}
+      </section>
       <section>
         <button type="button" onClick={() => setSession(null)}>Log out</button>
       </section>
     </>
+  )
+}
+
+function NewCardsForm({ perDay }: { perDay: number }) {
+  const [value, setValue] = useState(String(perDay))
+  const queryClient = useQueryClient()
+  const save = useMutation({
+    mutationFn: () => api.setNewCardsPerDay(Number(value)),
+    onSuccess: (user) => {
+      queryClient.setQueryData(['me'], user)
+      return queryClient.invalidateQueries({ queryKey: ['progress'] })
+    },
+  })
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    save.mutate()
+  }
+
+  return (
+    <form className="new-cards-form" onSubmit={submit}>
+      <input
+        type="number"
+        aria-label="New cards per day"
+        value={value}
+        min={0}
+        max={9999}
+        required
+        onChange={(event) => setValue(event.target.value)}
+      />
+      <button type="submit" className="primary" disabled={save.isPending || value === String(perDay)}>Save</button>
+      {save.isSuccess && value === String(perDay) && <span role="status">Saved</span>}
+      <ErrorMessage error={save.error} />
+    </form>
   )
 }
 

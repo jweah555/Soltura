@@ -26,8 +26,9 @@ public class ReviewController {
     public ReviewQueueResponse queue(
             @CurrentUserId Long userId,
             @PathVariable Long deckId,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
-        return reviewService.queue(userId, deckId, limit);
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit,
+            @RequestParam(defaultValue = "UTC") String zone) {
+        return reviewService.queue(userId, deckId, limit, zone);
     }
 
     @PostMapping("/cards/{cardId}/reviews")

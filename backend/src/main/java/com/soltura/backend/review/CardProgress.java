@@ -52,6 +52,9 @@ public class CardProgress {
     @Column(name = "last_reviewed_at", nullable = false)
     private Instant lastReviewedAt;
 
+    @Column(name = "started_at", nullable = false, updatable = false)
+    private Instant startedAt;
+
     @Column(nullable = false)
     private int reps;
 
@@ -70,6 +73,9 @@ public class CardProgress {
             State state, Integer step, Double stability, Double difficulty, Instant dueAt, Instant reviewedAt) {
         if (this.state == State.REVIEW && state == State.RELEARNING) {
             lapses++;
+        }
+        if (startedAt == null) {
+            startedAt = reviewedAt;
         }
         reps++;
         this.state = state;
@@ -118,6 +124,10 @@ public class CardProgress {
 
     public Instant getLastReviewedAt() {
         return lastReviewedAt;
+    }
+
+    public Instant getStartedAt() {
+        return startedAt;
     }
 
     public int getReps() {

@@ -31,6 +31,9 @@ public class User {
     @Column(name = "native_language", length = 10)
     private String nativeLanguage;
 
+    @Column(name = "new_cards_per_day", nullable = false)
+    private int newCardsPerDay = 20;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -79,6 +82,14 @@ public class User {
 
     public void setNativeLanguage(String nativeLanguage) {
         this.nativeLanguage = nativeLanguage;
+    }
+
+    public int getNewCardsPerDay() {
+        return newCardsPerDay;
+    }
+
+    public void setNewCardsPerDay(int newCardsPerDay) {
+        this.newCardsPerDay = newCardsPerDay;
     }
 
     public Instant getCreatedAt() {

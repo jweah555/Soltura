@@ -6,3 +6,5 @@ export const useDecks = () => useQuery({ queryKey: ['decks'], queryFn: api.decks
 export const useProgress = () => useQuery({ queryKey: ['progress'], queryFn: api.progress })
 
 export const useLanguages = () => useQuery({ queryKey: ['languages'], queryFn: api.languages })
+
+export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.me })

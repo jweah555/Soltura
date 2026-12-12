@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, FileUp } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
@@ -8,6 +8,7 @@ import { ConfirmButton } from '../components/ConfirmButton'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
 import { useDecks, useProgress } from '../queries'
+import { studyCounts } from '../studyCounts'
 import { LANGUAGE_NAMES, type Card, type Deck, type Language } from '../types'
 
 export function DeckPage() {
@@ -107,16 +108,23 @@ function DeckHeader({ deck }: { deck: Deck }) {
 
 function StudyPanel({ deckId }: { deckId: number }) {
   const progress = useProgress()
-  if (progress.isPending) return <p className="study muted">Checking what’s due…</p>
+  if (progress.isPending) return <p className="study">Checking what’s due…</p>
   if (!progress.data) return <ErrorMessage error={progress.error} onRetry={() => progress.refetch()} />
 
-  const counts = progress.data.decks.find((candidate) => candidate.deckId === deckId)
-  const { dueCount, newCount } = counts ?? { dueCount: 0, newCount: 0 }
-  if (dueCount + newCount === 0) return <p className="study muted">Nothing to study right now.</p>
+  const { due, fresh, ready, limitReached } = studyCounts(progress.data, deckId)
+  if (ready === 0) {
+    return (
+      <p className="study">
+        {limitReached
+          ? 'You’ve started all your new cards for today. You can raise the limit in Profile.'
+          : 'Nothing to study right now.'}
+      </p>
+    )
+  }
   return (
     <div className="study">
       <p>
-        <strong>{dueCount}</strong> due, <strong>{newCount}</strong> new
+        <strong>{due}</strong> due, <strong>{fresh}</strong> new
       </p>
       <Link to={`/cards/decks/${deckId}/review`} className="button primary">Study now</Link>
     </div>
@@ -145,7 +153,10 @@ function Cards({ deck }: { deck: Deck }) {
   return (
     <>
       <section className="panel">
-        <h2>Add a card</h2>
+        <div className="panel-heading">
+          <h2>Add a card</h2>
+          <Link to={`/cards/decks/${deck.id}/import`} className="button"><FileUp aria-hidden size={18} />Import cards</Link>
+        </div>
         <CardForm
           language={deck.language}
           submitLabel="Add card"
@@ -157,7 +168,7 @@ function Cards({ deck }: { deck: Deck }) {
         />
       </section>
       <section>
-        <h2>{total === 1 ? '1 card' : `${total} cards`}</h2>
+        <h2>{total === 1 ? '1 card' : `${total.toLocaleString()} cards`}</h2>
         {cards.isPending && <p className="muted">Loading cards…</p>}
         <ErrorMessage error={cards.error} onRetry={() => cards.refetch()} />
         {cards.data && total === 0 && <p className="muted">Cards you add will show up here.</p>}

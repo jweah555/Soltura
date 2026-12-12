@@ -55,6 +55,38 @@ class DeckAndCardTests extends ApiTestBase {
     }
 
     @Test
+    void importsCardsInOrderAndSkipsDuplicates() throws Exception {
+        String token = newUserToken();
+        int deckId = createDeck(token);
+        createCard(token, deckId);
+        String path = "/api/decks/" + deckId + "/cards/import";
+        String body = """
+                {"cards": [
+                    {"front": " un ", "back": "a"},
+                    {"front": "está", "back": "is"},
+                    {"front": "un", "back": "a"},
+                    {"front": "un", "back": "one"},
+                    {"front": "comillas \\"y\\" {llaves}, \\\\", "back": "quotes"}
+                ]}
+                """;
+
+        send(POST, path, token, body)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.added").value(3))
+                .andExpect(jsonPath("$.skipped").value(2));
+        send(POST, path, token, body).andExpect(jsonPath("$.added").value(0));
+        send(GET, "/api/decks/" + deckId + "/cards", token, null)
+                .andExpect(jsonPath("$.page.totalElements").value(4))
+                .andExpect(jsonPath("$.content[0].front").value("comillas \"y\" {llaves}, \\"))
+                .andExpect(jsonPath("$.content[1].back").value("one"))
+                .andExpect(jsonPath("$.content[2].front").value("un"));
+
+        send(POST, path, newUserToken(), body).andExpect(status().isNotFound());
+        send(POST, path, token, "{\"cards\": []}").andExpect(status().isBadRequest());
+        send(POST, path, token, "{\"cards\": [{\"front\": \"a\", \"back\": \" \"}]}").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void hidesDecksAndCardsFromOtherUsers() throws Exception {
         String owner = newUserToken();
         int deckId = createDeck(owner);

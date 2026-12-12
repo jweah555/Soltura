@@ -2,7 +2,8 @@ package com.soltura.backend.user;
 
 import java.time.Instant;
 
-public record UserResponse(Long id, String email, String displayName, String nativeLanguage, Instant createdAt) {
+public record UserResponse(
+        Long id, String email, String displayName, String nativeLanguage, int newCardsPerDay, Instant createdAt) {
 
     public static UserResponse from(User user) {
         return new UserResponse(
@@ -10,6 +11,7 @@ public record UserResponse(Long id, String email, String displayName, String nat
                 user.getEmail(),
                 user.getDisplayName(),
                 user.getNativeLanguage(),
+                user.getNewCardsPerDay(),
                 user.getCreatedAt());
     }
 }

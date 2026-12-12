@@ -22,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class CardController {
 
     private final CardService cardService;
+    private final CardImportService cardImportService;
 
-    public CardController(CardService cardService) {
+    public CardController(CardService cardService, CardImportService cardImportService) {
         this.cardService = cardService;
+        this.cardImportService = cardImportService;
     }
 
     @GetMapping("/decks/{deckId}/cards")
@@ -43,6 +45,14 @@ public class CardController {
             @PathVariable Long deckId,
             @Valid @RequestBody CardRequest request) {
         return cardService.create(userId, deckId, request);
+    }
+
+    @PostMapping("/decks/{deckId}/cards/import")
+    public ImportCardsResponse importCards(
+            @CurrentUserId Long userId,
+            @PathVariable Long deckId,
+            @Valid @RequestBody ImportCardsRequest request) {
+        return cardImportService.importCards(userId, deckId, request);
     }
 
     @PutMapping("/cards/{cardId}")

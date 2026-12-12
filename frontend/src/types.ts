@@ -23,6 +23,7 @@ export interface DailyReviews {
 
 export interface Progress {
   streakDays: number
+  newCardsLeftToday: number
   week: DailyReviews[]
   decks: DeckCounts[]
 }
@@ -31,6 +32,7 @@ export interface User {
   id: number
   email: string
   displayName: string
+  newCardsPerDay: number
 }
 
 export interface AuthResponse {
@@ -54,6 +56,11 @@ export interface Card {
 export interface CardInput {
   front: string
   back: string
+}
+
+export interface ImportResult {
+  added: number
+  skipped: number
 }
 
 export interface CardPage {

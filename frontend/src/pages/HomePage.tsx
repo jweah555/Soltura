@@ -6,11 +6,12 @@ import { WeekStrip } from '../components/WeekStrip'
 import { FEATURES } from '../features'
 import { useProgress } from '../queries'
 import { useSession } from '../session'
+import { studyCounts } from '../studyCounts'
 
 export function HomePage() {
   const session = useSession()
   const progress = useProgress()
-  const ready = progress.data?.decks.reduce((sum, deck) => sum + deck.dueCount + deck.newCount, 0)
+  const ready = progress.data && studyCounts(progress.data).ready
 
   function flashcardStatus() {
     if (ready === undefined) return 'Open'
