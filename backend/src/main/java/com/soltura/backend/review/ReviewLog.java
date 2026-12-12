@@ -3,6 +3,7 @@ package com.soltura.backend.review;
 import com.soltura.backend.card.Card;
 import com.soltura.backend.user.User;
 import io.github.openspacedrepetition.Rating;
+import io.github.openspacedrepetition.State;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -44,15 +45,42 @@ public class ReviewLog {
     @Column(name = "reviewed_at", nullable = false, updatable = false)
     private Instant reviewedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "previous_state", updatable = false, length = 10)
+    private State previousState;
+
+    @Column(name = "previous_step", updatable = false)
+    private Integer previousStep;
+
+    @Column(name = "previous_stability", updatable = false)
+    private Double previousStability;
+
+    @Column(name = "previous_difficulty", updatable = false)
+    private Double previousDifficulty;
+
+    @Column(name = "previous_due_at", updatable = false)
+    private Instant previousDueAt;
+
+    @Column(name = "previous_reviewed_at", updatable = false)
+    private Instant previousReviewedAt;
+
     protected ReviewLog() {
     }
 
-    public ReviewLog(User user, Card card, Rating rating, Integer durationMs, Instant reviewedAt) {
-        this.user = user;
-        this.card = card;
+    public ReviewLog(CardProgress before, Rating rating, Integer durationMs, Instant reviewedAt) {
+        this.user = before.getUser();
+        this.card = before.getCard();
         this.rating = rating;
         this.durationMs = durationMs;
         this.reviewedAt = reviewedAt;
+        if (before.getReps() > 0) {
+            this.previousState = before.getState();
+            this.previousStep = before.getStep();
+            this.previousStability = before.getStability();
+            this.previousDifficulty = before.getDifficulty();
+            this.previousDueAt = before.getDueAt();
+            this.previousReviewedAt = before.getLastReviewedAt();
+        }
     }
 
     public Long getId() {
@@ -77,5 +105,29 @@ public class ReviewLog {
 
     public Instant getReviewedAt() {
         return reviewedAt;
+    }
+
+    public State getPreviousState() {
+        return previousState;
+    }
+
+    public Integer getPreviousStep() {
+        return previousStep;
+    }
+
+    public Double getPreviousStability() {
+        return previousStability;
+    }
+
+    public Double getPreviousDifficulty() {
+        return previousDifficulty;
+    }
+
+    public Instant getPreviousDueAt() {
+        return previousDueAt;
+    }
+
+    public Instant getPreviousReviewedAt() {
+        return previousReviewedAt;
     }
 }

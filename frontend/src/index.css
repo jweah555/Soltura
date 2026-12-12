@@ -6,6 +6,7 @@
   --on-forest-muted: #b4ccc4;
   --mint: #abe9b4;
   --peach: #f3cfa2;
+  --sky: #b9def0;
   --lilac: #d5d0f8;
   --coral: #ee6c52;
   --backdrop: light-dark(#dddcf8, #0c1211);
@@ -294,7 +295,7 @@ button:disabled {
 
 .nav a {
   display: flex;
-  flex: 1;
+  flex: auto;
   flex-direction: column;
   align-items: center;
   gap: 0.1875rem;
@@ -422,6 +423,10 @@ button:disabled {
   background: var(--lilac);
 }
 
+.blanks {
+  background: var(--sky);
+}
+
 .feature {
   display: grid;
   grid-template: 'text art' 1fr 'status art' auto / minmax(0, 1fr) 7.5rem;
@@ -473,7 +478,7 @@ button:disabled {
   border-radius: 99rem;
 }
 
-:is(.reader, .sentences) .feature-status {
+:is(.reader, .sentences, .blanks) .feature-status {
   color: var(--ink);
   background: rgb(255 255 255 / 0.65);
 }
@@ -536,10 +541,10 @@ button:disabled {
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(7rem, 14rem);
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
   align-items: center;
-  gap: 1rem;
-  padding: 1.5rem;
+  gap: 0.75rem;
+  padding: 1.25rem;
 }
 
 .hero p {
@@ -1066,6 +1071,52 @@ a.tile:hover {
   margin: 0;
 }
 
+.flashcard {
+  position: relative;
+  padding-top: 3.75rem;
+}
+
+.review header .round:disabled {
+  opacity: 0.4;
+}
+
+.review .round {
+  flex: none;
+  padding: 0;
+  background: none;
+}
+
+.edit-card {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+.flashcard-edit {
+  align-self: center;
+  padding: 1.5rem;
+  background: var(--surface);
+  border-radius: 1.75rem;
+}
+
+.flashcard-edit h2 {
+  margin-bottom: 0.875rem;
+}
+
+.card-search {
+  flex: 0 1 18rem;
+}
+
 .flashcard p {
   width: 100%;
 }
@@ -1109,6 +1160,18 @@ a.tile:hover {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.625rem;
+}
+
+.review .rating {
+  flex-direction: column;
+  gap: 0;
+  padding-block: 0.5rem;
+  line-height: 1.3;
+}
+
+.rating small {
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .rating.AGAIN {
@@ -1263,12 +1326,12 @@ kbd {
   }
 
   .features {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }
 
   .feature {
-    grid-template: 'art' auto 'text' 1fr 'status' auto / minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 9rem);
     gap: 1rem;
     padding: 1.25rem;
   }
@@ -1290,6 +1353,7 @@ kbd {
   }
 
   .hero {
+    grid-template-columns: minmax(0, 1fr) 14rem;
     padding: 2rem 2.5rem;
   }
 

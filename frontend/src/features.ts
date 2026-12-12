@@ -7,9 +7,12 @@ import {
   Keyboard,
   Layers,
   Library,
+  ListChecks,
   MessageCircle,
   PencilLine,
   Play,
+  RotateCcw,
+  TextCursorInput,
   WholeWord,
   type LucideIcon,
 } from 'lucide-react'
@@ -22,7 +25,7 @@ export interface SubFeature {
 }
 
 export interface Feature {
-  id: 'flashcards' | 'reader' | 'sentences'
+  id: 'flashcards' | 'reader' | 'sentences' | 'blanks'
   name: string
   navName: string
   path: string
@@ -78,4 +81,20 @@ export const SENTENCES: Feature = {
   ],
 }
 
-export const FEATURES = [FLASHCARDS, READER, SENTENCES]
+export const BLANKS: Feature = {
+  id: 'blanks',
+  name: 'Fill in the blank',
+  navName: 'Blanks',
+  path: '/blanks',
+  tagline: 'Find the missing word and learn it in a real sentence.',
+  icon: TextCursorInput,
+  ready: false,
+  parts: [
+    { name: 'Multiple choice', description: 'Pick the missing word from a few options', icon: ListChecks },
+    { name: 'Type it', description: 'Write the missing word yourself', icon: Keyboard },
+    { name: 'Common words first', description: 'Start with the words you’ll meet most often', icon: ChartNoAxesColumn },
+    { name: 'Missed words', description: 'Practice the ones you got wrong', icon: RotateCcw },
+  ],
+}
+
+export const FEATURES = [FLASHCARDS, READER, SENTENCES, BLANKS]

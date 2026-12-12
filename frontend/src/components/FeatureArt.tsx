@@ -32,6 +32,18 @@ export function FeatureArt({ feature }: { feature: Feature['id'] }) {
           <path d="M143 74v24l19-12z" fill="#fff" />
         </>
       )}
+      {feature === 'blanks' && (
+        <>
+          <rect x="22" y="20" width="156" height="58" rx="16" fill="#fff" />
+          <text x="38" y="56" fontSize="20" fontWeight="700" fill="#14231f">Je</text>
+          <rect x="64" y="35" width="58" height="30" rx="9" fill="none" stroke="#1d4a42" strokeWidth="3" strokeDasharray="6 5" />
+          <text x="130" y="56" fontSize="20" fontWeight="700" fill="#14231f">tout</text>
+          <rect x="22" y="90" width="62" height="28" rx="14" fill="#fff" />
+          <path d="M40 104h26" stroke="#9cc3d8" strokeWidth="6" strokeLinecap="round" />
+          <rect x="96" y="84" width="76" height="36" rx="18" fill="#1d4a42" transform="rotate(-5 134 102)" />
+          <text x="134" y="108" textAnchor="middle" fontSize="18" fontWeight="700" fill="#fff" transform="rotate(-5 134 102)">veux</text>
+        </>
+      )}
     </svg>
   )
 }

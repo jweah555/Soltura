@@ -87,6 +87,27 @@ class DeckAndCardTests extends ApiTestBase {
     }
 
     @Test
+    void searchesCardsIgnoringCaseAndAccents() throws Exception {
+        String token = newUserToken();
+        String cards = "/api/decks/" + createDeck(token) + "/cards";
+        send(POST, cards + "/import", token, """
+                {"cards": [
+                    {"front": "Être", "back": "to be"},
+                    {"front": "manger", "back": "to eat"},
+                    {"front": "100%", "back": "fully"}
+                ]}
+                """).andExpect(status().isOk());
+        send(GET, cards + "?search=etre", token, null)
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].back").value("to be"));
+        send(GET, cards + "?search=ÊTRE", token, null).andExpect(jsonPath("$.page.totalElements").value(1));
+        send(GET, cards + "?search=TO", token, null).andExpect(jsonPath("$.page.totalElements").value(2));
+        send(GET, cards + "?search=_", token, null).andExpect(jsonPath("$.page.totalElements").value(0));
+        send(GET, cards + "?search= ", token, null).andExpect(jsonPath("$.page.totalElements").value(3));
+        send(GET, cards + "?search=" + "a".repeat(201), token, null).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void hidesDecksAndCardsFromOtherUsers() throws Exception {
         String owner = newUserToken();
         int deckId = createDeck(owner);

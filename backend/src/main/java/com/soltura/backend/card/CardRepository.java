@@ -13,6 +13,14 @@ public interface CardRepository extends JpaRepository<Card, Long> {
 
     Page<Card> findByDeckId(Long deckId, Pageable pageable);
 
+    @Query("""
+            select c from Card c
+            where c.deck.id = :deckId
+            and (function('unaccent' as String, lower(c.front)) like function('unaccent' as String, lower(:pattern)) escape '!'
+                or function('unaccent' as String, lower(c.back)) like function('unaccent' as String, lower(:pattern)) escape '!')
+            """)
+    Page<Card> search(Long deckId, String pattern, Pageable pageable);
+
     Optional<Card> findByIdAndDeckUserId(Long id, Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

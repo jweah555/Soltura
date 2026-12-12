@@ -4,6 +4,7 @@ import com.soltura.backend.auth.CurrentUserId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -33,9 +34,10 @@ public class CardController {
     public PagedModel<CardResponse> list(
             @CurrentUserId Long userId,
             @PathVariable Long deckId,
+            @RequestParam(defaultValue = "") @Size(max = 200) String search,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
-        return new PagedModel<>(cardService.list(userId, deckId, page, size));
+        return new PagedModel<>(cardService.list(userId, deckId, search, page, size));
     }
 
     @PostMapping("/decks/{deckId}/cards")

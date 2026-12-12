@@ -2,7 +2,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { FlashcardsLayout } from './components/FlashcardsLayout'
 import { Frame } from './components/Frame'
 import { Shell } from './components/Shell'
-import { READER, SENTENCES } from './features'
+import { BLANKS, READER, SENTENCES } from './features'
 import { AuthPage } from './pages/AuthPage'
 import { DeckPage } from './pages/DeckPage'
 import { DecksPage } from './pages/DecksPage'
@@ -36,6 +36,7 @@ export default function App() {
           <Route path="/cards/decks/:deckId/import" element={<ImportPage />} />
           <Route path="/reader" element={<PlannedFeaturePage key="reader" feature={READER} />} />
           <Route path="/sentences" element={<PlannedFeaturePage key="sentences" feature={SENTENCES} />} />
+          <Route path="/blanks" element={<PlannedFeaturePage key="blanks" feature={BLANKS} />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route path="/cards/decks/:deckId/review" element={<ReviewPage />} />

@@ -68,13 +68,20 @@ export interface CardPage {
   page: { number: number; totalElements: number; totalPages: number }
 }
 
+export interface QueuedCard extends Card {
+  reps: number
+  intervalSeconds: Record<Rating, number>
+}
+
 export interface ReviewQueue {
   dueCount: number
   newCount: number
-  cards: Card[]
+  cards: QueuedCard[]
 }
 
 export interface ReviewResult {
+  reviewId: number
+  state: 'LEARNING' | 'REVIEW' | 'RELEARNING'
   cardId: number
   dueAt: string
 }

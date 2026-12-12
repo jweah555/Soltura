@@ -2,7 +2,6 @@ package com.soltura.backend.review;
 
 import com.soltura.backend.card.Card;
 import com.soltura.backend.card.CardRepository;
-import com.soltura.backend.card.CardResponse;
 import com.soltura.backend.common.TimeZones;
 import com.soltura.backend.deck.DeckService;
 import com.soltura.backend.user.User;
@@ -49,17 +48,26 @@ public class ReviewService {
     public ReviewQueueResponse queue(Long userId, Long deckId, int limit, String zone) {
         deckService.findOwned(userId, deckId);
         Instant now = Instant.now();
+        Instant soon = now.plus(CardProgress.LEARN_AHEAD);
         int newCardsLeft = newCardLimit.remaining(userId, TimeZones.parse(zone), now);
-        List<Card> cards = new ArrayList<>(
-                cardProgressRepository.findDueCards(userId, deckId, now, Limit.of(limit)));
+        List<CardProgress> cards = new ArrayList<>(
+                cardProgressRepository.findDue(userId, deckId, now, Limit.of(limit)));
         int newCards = Math.min(limit - cards.size(), newCardsLeft);
         if (newCards > 0) {
-            cards.addAll(cardProgressRepository.findNewCards(userId, deckId, Limit.of(newCards)));
+            User user = userRepository.getReferenceById(userId);
+            cardProgressRepository.findNewCards(userId, deckId, Limit.of(newCards))
+                    .forEach(card -> cards.add(new CardProgress(user, card)));
+        }
+        if (cards.isEmpty()) {
+            cards.addAll(cardProgressRepository.findLearning(userId, deckId, soon, Limit.of(limit)));
         }
         return new ReviewQueueResponse(
-                cardProgressRepository.countDueCards(userId, deckId, now),
+                cardProgressRepository.countDueCards(userId, deckId, now, soon),
                 Math.min(cardProgressRepository.countNewCards(userId, deckId), newCardsLeft),
-                cards.stream().map(CardResponse::from).toList());
+                cards.stream()
+                        .map(progress -> QueuedCardResponse.from(
+                                progress, fsrsScheduler.previewSeconds(progress, now)))
+                        .toList());
     }
 
     @Transactional
@@ -70,12 +78,38 @@ public class ReviewService {
         CardProgress progress = cardProgressRepository.findByUserIdAndCardId(userId, cardId)
                 .orElseGet(() -> new CardProgress(user, card));
         Instant now = Instant.now();
+        if (progress.getReps() != request.reps()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Card was already reviewed");
+        }
         if (!progress.isDue(now)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Card is not due yet");
         }
+        ReviewLog log = new ReviewLog(progress, request.rating(), request.durationMs(), now);
         fsrsScheduler.review(progress, request.rating(), now);
         cardProgressRepository.save(progress);
-        reviewLogRepository.save(new ReviewLog(user, card, request.rating(), request.durationMs(), now));
-        return ReviewResponse.from(progress);
+        reviewLogRepository.save(log);
+        return ReviewResponse.from(log, progress);
+    }
+
+    @Transactional
+    public void undo(Long userId, Long reviewId) {
+        Card card = reviewLogRepository.findByIdAndUserId(reviewId, userId)
+                .map(ReviewLog::getCard)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+        cardRepository.findOwnedForUpdate(card.getId(), userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found"));
+        ReviewLog log = reviewLogRepository.findFirstByUserIdAndCardIdOrderByIdDesc(userId, card.getId())
+                .filter(latest -> latest.getId().equals(reviewId))
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.CONFLICT, "Only a card's latest review can be undone"));
+        CardProgress progress = cardProgressRepository.findByUserIdAndCardId(userId, card.getId()).orElseThrow();
+        if (progress.getReps() == 1) {
+            cardProgressRepository.delete(progress);
+        } else if (log.getPreviousState() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This review is too old to undo");
+        } else {
+            progress.undo(log);
+        }
+        reviewLogRepository.delete(log);
     }
 }

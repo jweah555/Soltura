@@ -6,8 +6,11 @@ import io.github.openspacedrepetition.Scheduler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.time.Instant;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.SplittableRandom;
 
 @Component
 public class FsrsScheduler {
@@ -17,7 +20,7 @@ public class FsrsScheduler {
             1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542
     };
 
-    private final Scheduler scheduler;
+    private final boolean enableFuzzing;
 
     @Autowired
     public FsrsScheduler() {
@@ -25,14 +28,24 @@ public class FsrsScheduler {
     }
 
     FsrsScheduler(boolean enableFuzzing) {
-        scheduler = Scheduler.builder()
-                .parameters(PARAMETERS)
-                .enableFuzzing(enableFuzzing)
-                .randomSeedNumber(ThreadLocalRandom.current().nextInt())
-                .build();
+        this.enableFuzzing = enableFuzzing;
     }
 
     public void review(CardProgress progress, Rating rating, Instant now) {
+        Card next = schedule(progress, rating, now);
+        progress.recordReview(
+                next.getState(), next.getStep(), next.getStability(), next.getDifficulty(), next.getDue(), now);
+    }
+
+    public Map<Rating, Long> previewSeconds(CardProgress progress, Instant now) {
+        Map<Rating, Long> seconds = new EnumMap<>(Rating.class);
+        for (Rating rating : Rating.values()) {
+            seconds.put(rating, Duration.between(now, schedule(progress, rating, now).getDue()).toSeconds());
+        }
+        return seconds;
+    }
+
+    private Card schedule(CardProgress progress, Rating rating, Instant now) {
         Card current = Card.builder()
                 .cardId(0)
                 .state(progress.getState())
@@ -42,8 +55,18 @@ public class FsrsScheduler {
                 .due(progress.getDueAt())
                 .lastReview(progress.getLastReviewedAt())
                 .build();
-        Card next = scheduler.reviewCard(current, rating, now).card();
-        progress.recordReview(
-                next.getState(), next.getStep(), next.getStability(), next.getDifficulty(), next.getDue(), now);
+        return schedulerFor(progress).reviewCard(current, rating, now).card();
+    }
+
+    private Scheduler schedulerFor(CardProgress progress) {
+        return Scheduler.builder()
+                .parameters(PARAMETERS)
+                .enableFuzzing(enableFuzzing)
+                .randomSeedNumber(enableFuzzing ? fuzzSeed(progress) : 0)
+                .build();
+    }
+
+    private static int fuzzSeed(CardProgress progress) {
+        return new SplittableRandom(progress.getCard().getId() * 1_000_003 + progress.getReps()).nextInt();
     }
 }

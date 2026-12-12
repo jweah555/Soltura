@@ -4,5 +4,8 @@ import io.github.openspacedrepetition.Rating;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 
-public record ReviewRequest(@NotNull Rating rating, @PositiveOrZero Integer durationMs) {
+public record ReviewRequest(
+        @NotNull Rating rating,
+        @NotNull @PositiveOrZero Integer reps,
+        @PositiveOrZero Integer durationMs) {
 }

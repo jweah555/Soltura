@@ -16,17 +16,25 @@ public interface CardProgressRepository extends JpaRepository<CardProgress, Long
     long countByUserIdAndStartedAtGreaterThanEqual(Long userId, Instant startedAt);
 
     @Query("""
-            select p.card from CardProgress p
-            where p.user.id = :userId and p.card.deck.id = :deckId and p.dueAt <= :now
+            select p from CardProgress p join fetch p.card c
+            where p.user.id = :userId and c.deck.id = :deckId and p.dueAt <= :now
+            order by case when p.state = REVIEW then 1 else 0 end, p.dueAt, p.id
+            """)
+    List<CardProgress> findDue(Long userId, Long deckId, Instant now, Limit limit);
+
+    @Query("""
+            select p from CardProgress p join fetch p.card c
+            where p.user.id = :userId and c.deck.id = :deckId and p.state <> REVIEW and p.dueAt <= :soon
             order by p.dueAt, p.id
             """)
-    List<Card> findDueCards(Long userId, Long deckId, Instant now, Limit limit);
+    List<CardProgress> findLearning(Long userId, Long deckId, Instant soon, Limit limit);
 
     @Query("""
             select count(p) from CardProgress p
-            where p.user.id = :userId and p.card.deck.id = :deckId and p.dueAt <= :now
+            where p.user.id = :userId and p.card.deck.id = :deckId
+            and (p.dueAt <= :now or (p.state <> REVIEW and p.dueAt <= :soon))
             """)
-    long countDueCards(Long userId, Long deckId, Instant now);
+    long countDueCards(Long userId, Long deckId, Instant now, Instant soon);
 
     @Query("""
             select c from Card c
@@ -48,11 +56,11 @@ public interface CardProgressRepository extends JpaRepository<CardProgress, Long
                 c.deck.id,
                 count(c),
                 count(c) - count(p),
-                count(case when p.dueAt <= :now then 1 end))
+                count(case when (p.dueAt <= :now or (p.state <> REVIEW and p.dueAt <= :soon)) then 1 end))
             from Card c
             left join CardProgress p on p.card = c and p.user.id = :userId
             where c.deck.user.id = :userId
             group by c.deck.id
             """)
-    List<DeckCounts> countByDeck(Long userId, Instant now);
+    List<DeckCounts> countByDeck(Long userId, Instant now, Instant soon);
 }

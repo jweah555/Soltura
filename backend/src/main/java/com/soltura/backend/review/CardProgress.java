@@ -15,11 +15,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import java.time.Duration;
 import java.time.Instant;
 
 @Entity
 @Table(name = "card_progress")
 public class CardProgress {
+
+    public static final Duration LEARN_AHEAD = Duration.ofMinutes(20);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -87,7 +90,23 @@ public class CardProgress {
     }
 
     public boolean isDue(Instant now) {
-        return dueAt == null || !dueAt.isAfter(now);
+        if (dueAt == null) {
+            return true;
+        }
+        return !dueAt.isAfter(state == State.REVIEW ? now : now.plus(LEARN_AHEAD));
+    }
+
+    public void undo(ReviewLog log) {
+        if (log.getPreviousState() == State.REVIEW && state == State.RELEARNING) {
+            lapses--;
+        }
+        reps--;
+        state = log.getPreviousState();
+        step = log.getPreviousStep();
+        stability = log.getPreviousStability();
+        difficulty = log.getPreviousDifficulty();
+        dueAt = log.getPreviousDueAt();
+        lastReviewedAt = log.getPreviousReviewedAt();
     }
 
     public Long getId() {

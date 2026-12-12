@@ -4,6 +4,7 @@ import com.soltura.backend.deck.Deck;
 import com.soltura.backend.deck.DeckService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,10 +23,13 @@ public class CardService {
     }
 
     @Transactional(readOnly = true)
-    public Page<CardResponse> list(Long userId, Long deckId, int page, int size) {
+    public Page<CardResponse> list(Long userId, Long deckId, String search, int page, int size) {
         Deck deck = deckService.findOwned(userId, deckId);
-        return cardRepository.findByDeckId(deck.getId(), PageRequest.of(page, size, Sort.by("id").descending()))
-                .map(CardResponse::from);
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<Card> cards = search.isBlank()
+                ? cardRepository.findByDeckId(deck.getId(), pageable)
+                : cardRepository.search(deck.getId(), "%" + search.strip().replaceAll("[!%_]", "!$0") + "%", pageable);
+        return cards.map(CardResponse::from);
     }
 
     @Transactional

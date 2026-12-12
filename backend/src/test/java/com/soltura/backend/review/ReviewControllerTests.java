@@ -1,10 +1,14 @@
 package com.soltura.backend.review;
 
+import com.jayway.jsonpath.JsonPath;
 import com.soltura.backend.ApiTestBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
+
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.http.HttpMethod.DELETE;
@@ -59,6 +63,87 @@ class ReviewControllerTests extends ApiTestBase {
         review(token, cardId, "EASY").andExpect(status().isConflict());
         assertEquals(1, jdbcTemplate.queryForObject(
                 "select count(*) from review_logs where card_id = ?", Integer.class, cardId));
+    }
+
+    @Test
+    void bringsLearningCardsBackWhenNothingElseIsLeft() throws Exception {
+        String token = newUserToken();
+        int deckId = createDeck(token);
+        int first = createCard(token, deckId);
+        int second = createCard(token, deckId);
+        review(token, first, "AGAIN").andExpect(status().isOk());
+        queue(token, deckId)
+                .andExpect(jsonPath("$.dueCount").value(1))
+                .andExpect(jsonPath("$.cards.length()").value(1))
+                .andExpect(jsonPath("$.cards[0].id").value(second));
+        review(token, second, "EASY").andExpect(status().isOk());
+
+        queue(token, deckId)
+                .andExpect(jsonPath("$.dueCount").value(1))
+                .andExpect(jsonPath("$.cards.length()").value(1))
+                .andExpect(jsonPath("$.cards[0].id").value(first))
+                .andExpect(jsonPath("$.cards[0].reps").value(1));
+        send(GET, "/api/progress", token, null).andExpect(jsonPath("$.decks[0].dueCount").value(1));
+        send(POST, "/api/cards/" + first + "/reviews", token, "{\"rating\": \"GOOD\", \"reps\": 0}")
+                .andExpect(status().isConflict());
+        review(token, first, "EASY").andExpect(status().isOk());
+        queue(token, deckId).andExpect(jsonPath("$.cards.length()").value(0));
+    }
+
+    @Test
+    void previewsTheIntervalEachRatingGives() throws Exception {
+        String token = newUserToken();
+        int deckId = createDeck(token);
+        int cardId = createCard(token, deckId);
+        queue(token, deckId)
+                .andExpect(jsonPath("$.cards[0].intervalSeconds.AGAIN").value(60))
+                .andExpect(jsonPath("$.cards[0].intervalSeconds.GOOD").value(600));
+        review(token, cardId, "EASY").andExpect(status().isOk());
+
+        for (String rating : List.of("EASY", "GOOD", "HARD", "EASY", "GOOD")) {
+            entityManager.flush();
+            jdbcTemplate.update("""
+                    update card_progress
+                    set last_reviewed_at = last_reviewed_at - (due_at - now()) - interval '1 hour',
+                        due_at = now() - interval '1 hour'
+                    where card_id = ?
+                    """, cardId);
+            entityManager.clear();
+            int expected = JsonPath.read(
+                    queue(token, deckId).andReturn().getResponse().getContentAsString(),
+                    "$.cards[0].intervalSeconds." + rating);
+            review(token, cardId, rating).andExpect(status().isOk());
+            entityManager.flush();
+            assertEquals(expected, jdbcTemplate.queryForObject(
+                    "select extract(epoch from due_at - last_reviewed_at)::int from card_progress where card_id = ?",
+                    Integer.class, cardId));
+        }
+    }
+
+    @Test
+    void undoesLatestReview() throws Exception {
+        String token = newUserToken();
+        int deckId = createDeck(token);
+        int cardId = createCard(token, deckId);
+        int first = reviewIdOf(review(token, cardId, "EASY"));
+        makeDue(cardId);
+        Map<String, Object> before = progressOf(cardId);
+        int second = reviewIdOf(review(token, cardId, "AGAIN").andExpect(jsonPath("$.lapses").value(1)));
+
+        undo(token, first).andExpect(status().isConflict());
+        undo(newUserToken(), second).andExpect(status().isNotFound());
+        undo(token, second).andExpect(status().isNoContent());
+        undo(token, second).andExpect(status().isNotFound());
+        assertEquals(before, progressOf(cardId));
+
+        undo(token, first).andExpect(status().isNoContent());
+        queue(token, deckId)
+                .andExpect(jsonPath("$.newCount").value(1))
+                .andExpect(jsonPath("$.cards[0].reps").value(0));
+        send(GET, "/api/progress", token, null)
+                .andExpect(jsonPath("$.streakDays").value(0))
+                .andExpect(jsonPath("$.newCardsLeftToday").value(20));
+        review(token, cardId, "GOOD").andExpect(status().isOk());
     }
 
     @Test
@@ -157,7 +242,27 @@ class ReviewControllerTests extends ApiTestBase {
 
     private ResultActions review(String token, int cardId, String rating) throws Exception {
         return send(POST, "/api/cards/" + cardId + "/reviews", token,
-                "{\"rating\": \"%s\", \"durationMs\": 1500}".formatted(rating));
+                "{\"rating\": \"%s\", \"reps\": %d, \"durationMs\": 1500}".formatted(rating, repsOf(cardId)));
+    }
+
+    private int repsOf(int cardId) {
+        entityManager.flush();
+        return jdbcTemplate.queryForObject(
+                "select coalesce(max(reps), 0) from card_progress where card_id = ?", Integer.class, cardId);
+    }
+
+    private ResultActions undo(String token, int reviewId) throws Exception {
+        return send(DELETE, "/api/reviews/" + reviewId, token, null);
+    }
+
+    private int reviewIdOf(ResultActions result) throws Exception {
+        return JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.reviewId");
+    }
+
+    private Map<String, Object> progressOf(int cardId) {
+        entityManager.flush();
+        entityManager.clear();
+        return jdbcTemplate.queryForMap("select * from card_progress where card_id = ?", cardId);
     }
 
     private void makeDue(int cardId) {

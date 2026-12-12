@@ -9,6 +9,7 @@ import type {
   Language,
   Level,
   Progress,
+  QueuedCard,
   Rating,
   ReviewQueue,
   ReviewResult,
@@ -88,8 +89,8 @@ export const api = {
     request<Deck>('PUT', `/api/decks/${deckId}`, { name }),
   deleteDeck: (deckId: number) => request<void>('DELETE', `/api/decks/${deckId}`),
 
-  cards: (deckId: number, page: number) =>
-    request<CardPage>('GET', `/api/decks/${deckId}/cards?page=${page}`),
+  cards: (deckId: number, page: number, search: string) =>
+    request<CardPage>('GET', `/api/decks/${deckId}/cards?page=${page}&search=${encodeURIComponent(search)}`),
   createCard: (deckId: number, input: CardInput) =>
     request<Card>('POST', `/api/decks/${deckId}/cards`, input),
   importCards: (deckId: number, cards: CardInput[]) =>
@@ -100,6 +101,7 @@ export const api = {
 
   reviewQueue: (deckId: number, limit: number) =>
     request<ReviewQueue>('GET', `/api/decks/${deckId}/review-queue?limit=${limit}&zone=${timeZone()}`),
-  review: (cardId: number, rating: Rating, durationMs: number) =>
-    request<ReviewResult>('POST', `/api/cards/${cardId}/reviews`, { rating, durationMs }),
+  review: (card: QueuedCard, rating: Rating, durationMs: number) =>
+    request<ReviewResult>('POST', `/api/cards/${card.id}/reviews`, { rating, reps: card.reps, durationMs }),
+  undoReview: (reviewId: number) => request<void>('DELETE', `/api/reviews/${reviewId}`),
 }

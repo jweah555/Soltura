@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, FileUp } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { CardForm } from '../components/CardForm'
@@ -10,6 +10,8 @@ import { Flag } from '../components/Flag'
 import { useDecks, useProgress } from '../queries'
 import { studyCounts } from '../studyCounts'
 import { LANGUAGE_NAMES, type Card, type Deck, type Language } from '../types'
+
+const SEARCH_DELAY_MS = 250
 
 export function DeckPage() {
   const deckId = Number(useParams().deckId)
@@ -133,12 +135,22 @@ function StudyPanel({ deckId }: { deckId: number }) {
 
 function Cards({ deck }: { deck: Deck }) {
   const [page, setPage] = useState(0)
+  const [typed, setTyped] = useState('')
+  const [search, setSearch] = useState('')
   const queryClient = useQueryClient()
   const cards = useQuery({
-    queryKey: ['cards', deck.id, page],
-    queryFn: () => api.cards(deck.id, page),
+    queryKey: ['cards', deck.id, page, search],
+    queryFn: () => api.cards(deck.id, page, search),
     placeholderData: keepPreviousData,
   })
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(typed.trim())
+      setPage(0)
+    }, SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [typed])
 
   async function refresh() {
     await Promise.all([
@@ -162,16 +174,35 @@ function Cards({ deck }: { deck: Deck }) {
           submitLabel="Add card"
           onSubmit={async (input) => {
             await api.createCard(deck.id, input)
+            setTyped('')
+            setSearch('')
             setPage(0)
             await refresh()
           }}
         />
       </section>
       <section>
-        <h2>{total === 1 ? '1 card' : `${total.toLocaleString()} cards`}</h2>
+        <div className="panel-heading">
+          <h2 role="status">
+            {total.toLocaleString()} {total === 1 ? 'card' : 'cards'}{search && ' found'}
+          </h2>
+          {(total > 0 || typed || search) && (
+            <input
+              type="search"
+              className="card-search"
+              aria-label="Search cards"
+              placeholder="Search cards"
+              value={typed}
+              maxLength={200}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+          )}
+        </div>
         {cards.isPending && <p className="muted">Loading cards…</p>}
         <ErrorMessage error={cards.error} onRetry={() => cards.refetch()} />
-        {cards.data && total === 0 && <p className="muted">Cards you add will show up here.</p>}
+        {cards.data && total === 0 && (
+          <p className="muted">{search ? `No cards match “${search}”.` : 'Cards you add will show up here.'}</p>
+        )}
         <ul className="rows">
           {cards.data?.content.map((card) => (
             <CardRow
