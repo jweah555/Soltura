@@ -7,6 +7,7 @@ import { AuthPage } from './pages/AuthPage'
 import { DeckPage } from './pages/DeckPage'
 import { DecksPage } from './pages/DecksPage'
 import { HomePage } from './pages/HomePage'
+import { ImportDeckPage } from './pages/ImportDeckPage'
 import { ImportPage } from './pages/ImportPage'
 import { PlannedFeaturePage } from './pages/PlannedFeaturePage'
 import { ProfilePage } from './pages/ProfilePage'
@@ -30,6 +31,7 @@ export default function App() {
             <Route path="decks" element={<DecksPage />} />
             <Route path="progress" element={<ProgressPage />} />
           </Route>
+          <Route path="/cards/import" element={<ImportDeckPage />} />
           <Route path="/cards/decks/:deckId" element={<DeckPage />} />
           <Route path="/cards/decks/:deckId/import" element={<ImportPage />} />
           <Route path="/reader" element={<PlannedFeaturePage key="reader" feature={READER} />} />

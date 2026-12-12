@@ -779,9 +779,14 @@ a.tile:hover {
   width: 7rem;
 }
 
+.import-deck {
+  justify-self: start;
+}
+
 .new-deck {
   display: grid;
   gap: 1rem;
+  border: 0;
 }
 
 .new-deck button {
