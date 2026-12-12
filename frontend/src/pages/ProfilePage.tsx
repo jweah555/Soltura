@@ -4,6 +4,9 @@ import { api } from '../api'
 import { BarColorPicker } from '../components/BarColorPicker'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
+import { OfflineSettings } from '../components/OfflineSettings'
+import { disableOffline } from '../offline/actions'
+import { useOffline } from '../offline/store'
 import { useLanguages, useMe } from '../queries'
 import { setSession, useSession } from '../session'
 import { LANGUAGE_NAMES, LANGUAGES, LEVELS, type Language, type Level } from '../types'
@@ -12,6 +15,13 @@ export function ProfilePage() {
   const session = useSession()
   const languages = useLanguages()
   const me = useMe()
+  const { enabled, checkout } = useOffline()
+  const logOut = useMutation({
+    mutationFn: async () => {
+      if (enabled) await disableOffline()
+    },
+    onSuccess: () => setSession(null),
+  })
 
   return (
     <>
@@ -43,8 +53,14 @@ export function ProfilePage() {
         <h2>Menu color</h2>
         <BarColorPicker />
       </section>
+      <section className="panel">
+        <h2>Offline mode</h2>
+        <OfflineSettings />
+      </section>
       <section>
-        <button type="button" onClick={() => setSession(null)}>Log out</button>
+        <button type="button" disabled={checkout !== null || logOut.isPending} onClick={() => logOut.mutate()}>Log out</button>
+        {checkout && <p className="hint">Turn off Study offline before you log out, so your ratings aren’t lost.</p>}
+        <ErrorMessage error={logOut.error} />
       </section>
     </>
   )

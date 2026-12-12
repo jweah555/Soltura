@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { FEATURES } from '../features'
 import { LayoutToggle } from './LayoutToggle'
+import { OfflineBanner } from './OfflineBanner'
 import { ThemeToggle } from './ThemeToggle'
 
 const NAV = [
@@ -36,6 +37,7 @@ export function Shell() {
       </nav>
       <main className="sheet" ref={sheet}>
         <div className="page">
+          <OfflineBanner />
           <Outlet />
         </div>
       </main>

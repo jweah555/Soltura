@@ -1,12 +1,17 @@
 import { Link } from 'react-router'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
-import { useDecks, useProgress } from '../queries'
+import { OfflineStudySwitch } from '../components/OfflineStudySwitch'
+import { StudyNotice } from '../components/StudyNotice'
+import { useOffline } from '../offline/store'
+import { useDecks, useProgress, useStudyBlock } from '../queries'
 import { studyCounts } from '../studyCounts'
 
 export function StudyPage() {
   const decks = useDecks()
   const progress = useProgress()
+  const block = useStudyBlock()
+  const { enabled } = useOffline()
   const error = decks.error ?? progress.error
 
   if (!decks.data || !progress.data) {
@@ -46,6 +51,7 @@ export function StudyPage() {
   }
   return (
     <>
+      <StudyNotice block={block} />
       <dl className="totals">
         <div>
           <dt>To review</dt>
@@ -64,12 +70,15 @@ export function StudyPage() {
               <strong>{deck.name}</strong>
               <span className="muted">{count.due} due, {count.fresh} new</span>
             </span>
-            <Link to={`/cards/decks/${deck.id}/review`} className="button primary" aria-label={`Study ${deck.name}`}>
-              Study
-            </Link>
+            {!block && (
+              <Link to={`/cards/decks/${deck.id}/review`} className="button primary" aria-label={`Study ${deck.name}`}>
+                Study
+              </Link>
+            )}
           </li>
         ))}
       </ul>
+      {enabled && <section className="panel"><OfflineStudySwitch /></section>}
     </>
   )
 }

@@ -1,3 +1,16 @@
+import { getConnection, setConnection } from './connection'
+import {
+  offlineQueue,
+  rateOffline,
+  savedCards,
+  savedCardsInOrder,
+  savedDecks,
+  savedLanguages,
+  savedProgress,
+  savedUser,
+  undoOffline,
+} from './offline/saved'
+import { getOffline, ready } from './offline/store'
 import { getSession, setSession } from './session'
 import type {
   AuthResponse,
@@ -8,6 +21,9 @@ import type {
   ImportResult,
   Language,
   Level,
+  OfflineCard,
+  OfflineCheckout,
+  OfflineReview,
   Progress,
   QueuedCard,
   Rating,
@@ -43,8 +59,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(0, "Can't reach the server. Check your connection and try again.")
+    setConnection(navigator.onLine ? 'connecting' : 'offline')
+    throw new ApiError(
+      0,
+      navigator.onLine
+        ? "Can't reach the server. Check your connection and try again."
+        : 'You’re offline. This needs an internet connection.',
+    )
   }
+  if (response.status < 500) setConnection('online')
 
   if (!response.ok) {
     if (response.status === 401 && token && getSession()?.token === token) setSession(null)
@@ -63,9 +86,45 @@ async function errorMessage(response: Response) {
   return problem?.detail ?? 'Something went wrong. Please try again.'
 }
 
+const SLOW_SERVER_MS = 4000
+
+async function withSavedCopy<T>(fresh: () => Promise<T>, saved: () => Promise<T | undefined>): Promise<T> {
+  await ready()
+  if (!getOffline().enabled) return fresh()
+  if (getConnection() === 'offline') return (await saved()) ?? fresh()
+  const answer = fresh()
+  if (getConnection() === 'connecting') {
+    const slow = new Promise<undefined>((resolve) => setTimeout(resolve, SLOW_SERVER_MS))
+    const first = await Promise.race([answer.then((value) => ({ value }), () => undefined), slow])
+    if (first) return first.value
+    return (await saved()) ?? answer
+  }
+  try {
+    return await answer
+  } catch (cause) {
+    const copy = cause instanceof ApiError && (cause.status === 0 || cause.status >= 500) ? await saved() : undefined
+    if (copy === undefined) throw cause
+    return copy
+  }
+}
+
+async function studyingOffline() {
+  await ready()
+  return getOffline().checkout !== null
+}
+
 const timeZone = () => encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)
 
+const fresh = {
+  me: () => request<User>('GET', '/api/users/me'),
+  progress: () => request<Progress>('GET', `/api/progress?zone=${timeZone()}`),
+  languages: () => request<UserLanguage[]>('GET', '/api/languages'),
+  decks: () => request<Deck[]>('GET', '/api/decks'),
+}
+
 export const api = {
+  fresh,
+
   health: () => request<void>('GET', '/api/health'),
 
   register: (input: { email: string; password: string; displayName: string }) =>
@@ -73,19 +132,22 @@ export const api = {
   login: (input: { email: string; password: string }) =>
     request<AuthResponse>('POST', '/api/auth/login', input),
 
-  me: () => request<User>('GET', '/api/users/me'),
+  me: () => withSavedCopy(fresh.me, savedUser),
   setNewCardsPerDay: (newCardsPerDay: number) => request<User>('PUT', '/api/users/me', { newCardsPerDay }),
 
-  progress: () => request<Progress>('GET', `/api/progress?zone=${timeZone()}`),
+  progress: async () => {
+    const saved = (await studyingOffline()) ? await savedProgress() : undefined
+    return saved ?? withSavedCopy(fresh.progress, savedProgress)
+  },
 
-  languages: () => request<UserLanguage[]>('GET', '/api/languages'),
+  languages: () => withSavedCopy(fresh.languages, savedLanguages),
   addLanguage: (language: Language, level: Level) =>
     request<UserLanguage>('POST', '/api/languages', { language, level }),
   updateLanguage: (language: Language, level: Level) =>
     request<UserLanguage>('PUT', `/api/languages/${language}`, { level }),
   removeLanguage: (language: Language) => request<void>('DELETE', `/api/languages/${language}`),
 
-  decks: () => request<Deck[]>('GET', '/api/decks'),
+  decks: () => withSavedCopy(fresh.decks, savedDecks),
   createDeck: (input: { name: string; language: Language }) =>
     request<Deck>('POST', '/api/decks', input),
   renameDeck: (deckId: number, name: string) =>
@@ -97,9 +159,15 @@ export const api = {
     request<{ deckId: number }>('POST', `/api/suggested-decks/${suggestedDeckId}/add`),
 
   cards: (deckId: number, page: number, search: string) =>
-    request<CardPage>('GET', `/api/decks/${deckId}/cards?page=${page}&search=${encodeURIComponent(search)}`),
+    withSavedCopy(
+      () => request<CardPage>('GET', `/api/decks/${deckId}/cards?page=${page}&search=${encodeURIComponent(search)}`),
+      () => savedCards(deckId, page, search),
+    ),
   cardsInOrder: (deckId: number, page: number, size: number) =>
-    request<CardPage>('GET', `/api/decks/${deckId}/cards?oldestFirst=true&page=${page}&size=${size}`),
+    withSavedCopy(
+      () => request<CardPage>('GET', `/api/decks/${deckId}/cards?oldestFirst=true&page=${page}&size=${size}`),
+      () => savedCardsInOrder(deckId, page, size),
+    ),
   createCard: (deckId: number, input: CardInput) =>
     request<Card>('POST', `/api/decks/${deckId}/cards`, input),
   importCards: (deckId: number, cards: CardInput[]) =>
@@ -108,9 +176,22 @@ export const api = {
     request<Card>('PUT', `/api/cards/${cardId}`, input),
   deleteCard: (cardId: number) => request<void>('DELETE', `/api/cards/${cardId}`),
 
-  reviewQueue: (deckId: number, limit: number) =>
-    request<ReviewQueue>('GET', `/api/decks/${deckId}/review-queue?limit=${limit}&zone=${timeZone()}`),
-  review: (card: QueuedCard, rating: Rating, durationMs: number) =>
-    request<ReviewResult>('POST', `/api/cards/${card.id}/reviews`, { rating, reps: card.reps, durationMs }),
-  undoReview: (reviewId: number) => request<void>('DELETE', `/api/reviews/${reviewId}`),
+  reviewQueue: async (deckId: number, limit: number) =>
+    (await studyingOffline())
+      ? offlineQueue(deckId, limit)
+      : request<ReviewQueue>('GET', `/api/decks/${deckId}/review-queue?limit=${limit}&zone=${timeZone()}`),
+  review: async (card: QueuedCard, rating: Rating, durationMs: number) =>
+    (await studyingOffline())
+      ? rateOffline(card, rating, durationMs)
+      : request<ReviewResult>('POST', `/api/cards/${card.id}/reviews`, { rating, reps: card.reps, durationMs }),
+  undoReview: async (reviewId: number) =>
+    (await studyingOffline()) ? undoOffline(reviewId) : request<void>('DELETE', `/api/reviews/${reviewId}`),
+
+  offlineCards: (deckId: number) => request<OfflineCard[]>('GET', `/api/offline/decks/${deckId}/cards`),
+  currentCheckout: async () => (await request<OfflineCheckout | undefined>('GET', '/api/offline/checkout')) ?? null,
+  startCheckout: (id: string, deviceName: string) =>
+    request<OfflineCheckout>('POST', '/api/offline/checkout', { id, deviceName }),
+  finishCheckout: (id: string, reviews: OfflineReview[]) =>
+    request<{ saved: number }>('POST', `/api/offline/checkout/${id}/finish`, { reviews }),
+  unlockCheckout: (id: string) => request<void>('DELETE', `/api/offline/checkout/${id}`),
 }

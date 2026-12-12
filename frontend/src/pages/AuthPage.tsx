@@ -5,9 +5,11 @@ import { api } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
 import { setSession } from '../session'
+import { useStatusBarColor } from '../statusBar'
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const registering = mode === 'register'
+  const page = useStatusBarColor<HTMLElement>()
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -23,7 +25,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <main className="auth">
+    <main className="auth" ref={page}>
       <div className="welcome">
         <p className="wordmark">Soltura</p>
         <ul className="bubbles" aria-hidden="true">

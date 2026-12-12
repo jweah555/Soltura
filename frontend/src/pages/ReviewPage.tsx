@@ -6,6 +6,7 @@ import { api, ApiError } from '../api'
 import { CardForm } from '../components/CardForm'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { formatInterval } from '../interval'
+import { useOffline } from '../offline/store'
 import { useDecks } from '../queries'
 import type { Card, Language, QueuedCard, Rating, ReviewResult } from '../types'
 
@@ -200,6 +201,7 @@ interface ReviewCardProps {
 
 function ReviewCard({ card, language, editing, onEditing, onChanged, onDone }: ReviewCardProps) {
   const [revealed, setRevealed] = useState(false)
+  const { checkout } = useOffline()
   const [shownAt] = useState(() => Date.now())
   const { mutate, isPending, error } = useMutation({
     mutationFn: (rating: Rating) =>
@@ -242,7 +244,7 @@ function ReviewCard({ card, language, editing, onEditing, onChanged, onDone }: R
   return (
     <>
       <article className="flashcard" aria-live="polite">
-        {language && (
+        {language && !checkout && (
           <button
             type="button"
             className="edit-card"

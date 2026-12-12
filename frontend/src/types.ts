@@ -1,3 +1,5 @@
+import type { CardState } from './offline/schedule'
+
 export type Language = 'EN' | 'ES' | 'FR'
 export type Rating = 'AGAIN' | 'HARD' | 'GOOD' | 'EASY'
 
@@ -60,6 +62,26 @@ export interface Card {
   deckId: number
   front: string
   back: string
+}
+
+export interface OfflineCard {
+  id: number
+  front: string
+  back: string
+  progress: CardState | null
+}
+
+export interface OfflineCheckout {
+  id: string
+  deviceName: string
+  startedAt: string
+}
+
+export interface OfflineReview {
+  cardId: number
+  rating: Rating
+  durationMs: number
+  reviewedAt: string
 }
 
 export interface CardInput {

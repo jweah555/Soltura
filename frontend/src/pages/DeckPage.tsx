@@ -7,7 +7,8 @@ import { CardForm } from '../components/CardForm'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
-import { useDecks, useProgress } from '../queries'
+import { StudyNotice } from '../components/StudyNotice'
+import { useDecks, useProgress, useStudyBlock } from '../queries'
 import { studyCounts } from '../studyCounts'
 import { LANGUAGE_NAMES, type Card, type Deck, type Language } from '../types'
 
@@ -110,6 +111,7 @@ function DeckHeader({ deck }: { deck: Deck }) {
 
 function StudyPanel({ deckId }: { deckId: number }) {
   const progress = useProgress()
+  const block = useStudyBlock()
   if (progress.isPending) return <p className="study">Checking what’s due…</p>
   if (!progress.data) return <ErrorMessage error={progress.error} onRetry={() => progress.refetch()} />
 
@@ -129,15 +131,18 @@ function StudyPanel({ deckId }: { deckId: number }) {
     )
   }
   return (
-    <div className="study">
-      <p>
-        <strong>{due}</strong> due, <strong>{fresh}</strong> new
-      </p>
-      <div className="actions">
-        {flipLink}
-        <Link to={`/cards/decks/${deckId}/review`} className="button primary">Study now</Link>
+    <>
+      <StudyNotice block={block} />
+      <div className="study">
+        <p>
+          <strong>{due}</strong> due, <strong>{fresh}</strong> new
+        </p>
+        <div className="actions">
+          {flipLink}
+          {!block && <Link to={`/cards/decks/${deckId}/review`} className="button primary">Study now</Link>}
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 
