@@ -194,10 +194,40 @@ button:disabled {
   height: 100dvh;
 }
 
+[data-bar='forest'] {
+  --bar: var(--forest);
+  --bar-muted: var(--on-forest-muted);
+  --bar-highlight: var(--mint);
+}
+
+[data-bar='ocean'] {
+  --bar: light-dark(#1d4560, #173548);
+  --bar-muted: #b3c9d6;
+  --bar-highlight: var(--sky);
+}
+
+[data-bar='plum'] {
+  --bar: light-dark(#423768, #322a50);
+  --bar-muted: #c6c1dc;
+  --bar-highlight: var(--lilac);
+}
+
+[data-bar='berry'] {
+  --bar: light-dark(#6b2c48, #4f2136);
+  --bar-muted: #dcbfcb;
+  --bar-highlight: #f7c5d5;
+}
+
+[data-bar='cocoa'] {
+  --bar: light-dark(#63402f, #4a3024);
+  --bar-muted: #dac6bb;
+  --bar-highlight: var(--peach);
+}
+
 .frame {
   height: 100%;
   overflow: hidden;
-  background: var(--forest);
+  background: var(--bar);
   container-type: inline-size;
 }
 
@@ -226,7 +256,7 @@ button:disabled {
   width: 2.75rem;
   min-height: 2.75rem;
   padding: 0;
-  color: var(--on-forest-muted);
+  color: var(--bar-muted);
   background: none;
   border: 0;
 }
@@ -251,14 +281,14 @@ button:disabled {
   min-height: 2.5rem;
   padding: 0 0.75rem;
   font-size: 0.875rem;
-  color: var(--on-forest-muted);
+  color: var(--bar-muted);
   background: none;
   border: 0;
 }
 
 .layout-toggle button[aria-pressed='true'] {
   color: var(--ink);
-  background: var(--mint);
+  background: var(--bar-highlight);
 }
 
 .layout-toggle button span {
@@ -303,7 +333,7 @@ button:disabled {
   padding: 0.5rem 0.125rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--on-forest-muted);
+  color: var(--bar-muted);
   text-decoration: none;
   border-radius: 1rem;
 }
@@ -313,12 +343,12 @@ button:disabled {
 }
 
 .nav a.active {
-  color: var(--mint);
+  color: var(--bar-highlight);
 }
 
 .shell :is(.wordmark, .nav a, .controls button):focus-visible,
 .review header :focus-visible {
-  outline-color: var(--mint);
+  outline-color: var(--bar-highlight);
 }
 
 .nav a:focus-visible {
@@ -355,7 +385,7 @@ button:disabled {
 
 .stage[data-layout='computer'] .nav a.active {
   color: var(--ink);
-  background: var(--mint);
+  background: var(--bar-highlight);
 }
 
 .stage[data-layout='computer'] .controls {
@@ -784,6 +814,62 @@ a.tile:hover {
   width: 7rem;
 }
 
+.bar-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border: 0;
+}
+
+.bar-colors legend {
+  margin-bottom: 0.875rem;
+  padding: 0;
+}
+
+.bar-colors label {
+  position: relative;
+  justify-items: center;
+  min-width: 3.75rem;
+  cursor: pointer;
+}
+
+.bar-colors input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  background: var(--bar);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.swatch::after {
+  content: '';
+  width: 1.125rem;
+  height: 1.125rem;
+  background: var(--bar-highlight);
+  border-radius: 50%;
+}
+
+.bar-colors :checked + .swatch {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.bar-colors label:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: 0.5rem;
+}
+
 .deck-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1055,12 +1141,12 @@ a.tile:hover {
 }
 
 .review progress::-webkit-progress-value {
-  background: var(--mint);
+  background: var(--bar-highlight);
   border-radius: 99rem;
 }
 
 .review progress::-moz-progress-bar {
-  background: var(--mint);
+  background: var(--bar-highlight);
   border-radius: 99rem;
 }
 
