@@ -114,13 +114,18 @@ function StudyPanel({ deckId }: { deckId: number }) {
   if (!progress.data) return <ErrorMessage error={progress.error} onRetry={() => progress.refetch()} />
 
   const { due, fresh, ready, limitReached } = studyCounts(progress.data, deckId)
+  const hasCards = progress.data.decks.some((deck) => deck.deckId === deckId && deck.cardCount > 0)
+  const flipLink = hasCards && <Link to={`/cards/decks/${deckId}/flip`} className="button">Flip through</Link>
   if (ready === 0) {
     return (
-      <p className="study">
-        {limitReached
-          ? 'You’ve started all your new cards for today. You can raise the limit in Profile.'
-          : 'Nothing to study right now.'}
-      </p>
+      <div className="study">
+        <p>
+          {limitReached
+            ? 'You’ve started all your new cards for today. You can raise the limit in Profile.'
+            : 'Nothing to study right now.'}
+        </p>
+        {flipLink}
+      </div>
     )
   }
   return (
@@ -128,7 +133,10 @@ function StudyPanel({ deckId }: { deckId: number }) {
       <p>
         <strong>{due}</strong> due, <strong>{fresh}</strong> new
       </p>
-      <Link to={`/cards/decks/${deckId}/review`} className="button primary">Study now</Link>
+      <div className="actions">
+        {flipLink}
+        <Link to={`/cards/decks/${deckId}/review`} className="button primary">Study now</Link>
+      </div>
     </div>
   )
 }

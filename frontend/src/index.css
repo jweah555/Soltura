@@ -926,6 +926,15 @@ a.tile:hover {
   border-radius: 1.5rem;
 }
 
+.study .actions {
+  flex-wrap: nowrap;
+}
+
+.study .actions .button {
+  padding-inline: 0.875rem;
+  white-space: nowrap;
+}
+
 .study .primary {
   color: #fff;
   background: var(--ink);
@@ -1084,6 +1093,20 @@ a.tile:hover {
   flex: none;
   padding: 0;
   background: none;
+}
+
+.flippable {
+  cursor: pointer;
+}
+
+.flip-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 0.625rem;
+}
+
+.flip-actions .rating {
+  background: var(--lilac);
 }
 
 .edit-card {

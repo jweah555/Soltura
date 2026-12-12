@@ -91,6 +91,8 @@ export const api = {
 
   cards: (deckId: number, page: number, search: string) =>
     request<CardPage>('GET', `/api/decks/${deckId}/cards?page=${page}&search=${encodeURIComponent(search)}`),
+  cardsInOrder: (deckId: number, page: number, size: number) =>
+    request<CardPage>('GET', `/api/decks/${deckId}/cards?oldestFirst=true&page=${page}&size=${size}`),
   createCard: (deckId: number, input: CardInput) =>
     request<Card>('POST', `/api/decks/${deckId}/cards`, input),
   importCards: (deckId: number, cards: CardInput[]) =>

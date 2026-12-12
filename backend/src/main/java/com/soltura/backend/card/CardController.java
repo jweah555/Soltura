@@ -35,9 +35,10 @@ public class CardController {
             @CurrentUserId Long userId,
             @PathVariable Long deckId,
             @RequestParam(defaultValue = "") @Size(max = 200) String search,
+            @RequestParam(defaultValue = "false") boolean oldestFirst,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
-        return new PagedModel<>(cardService.list(userId, deckId, search, page, size));
+        return new PagedModel<>(cardService.list(userId, deckId, search, oldestFirst, page, size));
     }
 
     @PostMapping("/decks/{deckId}/cards")

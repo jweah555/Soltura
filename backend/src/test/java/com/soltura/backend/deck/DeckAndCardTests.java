@@ -87,7 +87,7 @@ class DeckAndCardTests extends ApiTestBase {
     }
 
     @Test
-    void searchesCardsIgnoringCaseAndAccents() throws Exception {
+    void ordersAndSearchesCards() throws Exception {
         String token = newUserToken();
         String cards = "/api/decks/" + createDeck(token) + "/cards";
         send(POST, cards + "/import", token, """
@@ -97,6 +97,12 @@ class DeckAndCardTests extends ApiTestBase {
                     {"front": "100%", "back": "fully"}
                 ]}
                 """).andExpect(status().isOk());
+        send(GET, cards, token, null).andExpect(jsonPath("$.content[0].front").value("100%"));
+        send(GET, cards + "?oldestFirst=true&size=2", token, null)
+                .andExpect(jsonPath("$.content[0].front").value("Être"))
+                .andExpect(jsonPath("$.content[1].front").value("manger"));
+        send(GET, cards + "?oldestFirst=true&size=2&page=1", token, null)
+                .andExpect(jsonPath("$.content[0].front").value("100%"));
         send(GET, cards + "?search=etre", token, null)
                 .andExpect(jsonPath("$.page.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].back").value("to be"));

@@ -23,9 +23,10 @@ public class CardService {
     }
 
     @Transactional(readOnly = true)
-    public Page<CardResponse> list(Long userId, Long deckId, String search, int page, int size) {
+    public Page<CardResponse> list(Long userId, Long deckId, String search, boolean oldestFirst, int page, int size) {
         Deck deck = deckService.findOwned(userId, deckId);
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Sort order = Sort.by(oldestFirst ? Sort.Direction.ASC : Sort.Direction.DESC, "id");
+        Pageable pageable = PageRequest.of(page, size, order);
         Page<Card> cards = search.isBlank()
                 ? cardRepository.findByDeckId(deck.getId(), pageable)
                 : cardRepository.search(deck.getId(), "%" + search.strip().replaceAll("[!%_]", "!$0") + "%", pageable);

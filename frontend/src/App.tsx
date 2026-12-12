@@ -6,6 +6,7 @@ import { BLANKS, READER, SENTENCES } from './features'
 import { AuthPage } from './pages/AuthPage'
 import { DeckPage } from './pages/DeckPage'
 import { DecksPage } from './pages/DecksPage'
+import { FlipPage } from './pages/FlipPage'
 import { HomePage } from './pages/HomePage'
 import { ImportDeckPage } from './pages/ImportDeckPage'
 import { ImportPage } from './pages/ImportPage'
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/blanks" element={<PlannedFeaturePage key="blanks" feature={BLANKS} />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
+        <Route path="/cards/decks/:deckId/flip" element={<FlipPage />} />
         <Route path="/cards/decks/:deckId/review" element={<ReviewPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
