@@ -1,0 +1,55 @@
+package com.soltura.backend.card;
+
+import com.soltura.backend.deck.Deck;
+import com.soltura.backend.deck.DeckService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class CardService {
+
+    private final CardRepository cardRepository;
+    private final DeckService deckService;
+
+    public CardService(CardRepository cardRepository, DeckService deckService) {
+        this.cardRepository = cardRepository;
+        this.deckService = deckService;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CardResponse> list(Long userId, Long deckId, int page, int size) {
+        Deck deck = deckService.findOwned(userId, deckId);
+        return cardRepository.findByDeckId(deck.getId(), PageRequest.of(page, size, Sort.by("id")))
+                .map(CardResponse::from);
+    }
+
+    @Transactional
+    public CardResponse create(Long userId, Long deckId, CardRequest request) {
+        Deck deck = deckService.findOwned(userId, deckId);
+        Card card = new Card(deck, request.front().strip(), request.back().strip());
+        return CardResponse.from(cardRepository.save(card));
+    }
+
+    @Transactional
+    public CardResponse update(Long userId, Long cardId, CardRequest request) {
+        Card card = findOwned(userId, cardId);
+        card.setFront(request.front().strip());
+        card.setBack(request.back().strip());
+        return CardResponse.from(card);
+    }
+
+    @Transactional
+    public void delete(Long userId, Long cardId) {
+        cardRepository.delete(findOwned(userId, cardId));
+    }
+
+    private Card findOwned(Long userId, Long cardId) {
+        return cardRepository.findByIdAndDeckUserId(cardId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found"));
+    }
+}
