@@ -1458,3 +1458,20 @@ kbd {
     transition: none;
   }
 }
+
+.server-status:not([hidden]) {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 10;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.625rem 1.125rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+  color: #14231f;
+  background: var(--peach);
+  border-radius: 1.25rem;
+  transform: translateX(-50%);
+}

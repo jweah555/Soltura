@@ -65,6 +65,8 @@ async function errorMessage(response: Response) {
 const timeZone = () => encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)
 
 export const api = {
+  health: () => request<void>('GET', '/api/health'),
+
   register: (input: { email: string; password: string; displayName: string }) =>
     request<AuthResponse>('POST', '/api/auth/register', input),
   login: (input: { email: string; password: string }) =>

@@ -6,6 +6,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import './index.css'
 import { ApiError } from './api'
 import App from './App'
+import { ServerStatus } from './components/ServerStatus'
 import { getSession, subscribe } from './session'
 
 const queryClient = new QueryClient({
@@ -26,6 +27,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <App />
+        <ServerStatus />
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

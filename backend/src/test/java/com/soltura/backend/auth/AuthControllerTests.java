@@ -91,6 +91,7 @@ class AuthControllerTests {
 
     @Test
     void protectsEndpointsWithoutValidToken() throws Exception {
+        mockMvc.perform(get("/api/health")).andExpect(status().isNoContent());
         mockMvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer invalid"))
                 .andExpect(status().isUnauthorized());
