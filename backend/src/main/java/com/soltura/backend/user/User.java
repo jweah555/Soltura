@@ -25,7 +25,13 @@ public class User {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    @Column(name = "display_name", nullable = false, length = 100)
+    @Column(name = "first_name", length = 50)
+    private String firstName;
+
+    @Column(name = "last_name", length = 50)
+    private String lastName;
+
+    @Column(name = "display_name", nullable = false, length = 101)
     private String displayName;
 
     @Column(name = "native_language", length = 10)
@@ -41,10 +47,12 @@ public class User {
     protected User() {
     }
 
-    public User(String email, String passwordHash, String displayName, String nativeLanguage) {
+    public User(String email, String passwordHash, String firstName, String lastName, String nativeLanguage) {
         this.email = email;
         this.passwordHash = passwordHash;
-        this.displayName = displayName;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.displayName = firstName + " " + lastName;
         this.nativeLanguage = nativeLanguage;
     }
 
@@ -68,12 +76,16 @@ public class User {
         this.passwordHash = passwordHash;
     }
 
-    public String getDisplayName() {
-        return displayName;
+    public String getFirstName() {
+        return firstName;
     }
 
-    public void setDisplayName(String displayName) {
-        this.displayName = displayName;
+    public String getLastName() {
+        return lastName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
     }
 
     public String getNativeLanguage() {

@@ -60,6 +60,18 @@ export async function savedCardsInOrder(deckId: number, page: number, size: numb
   return cards && toPage(cards, deckId, page, size)
 }
 
+export async function savedCardSample(deckId: number, size: number): Promise<Card[] | undefined> {
+  const cards = await loadCards(deckId)
+  if (!cards) return undefined
+  const pool = [...cards]
+  const count = Math.min(size, pool.length)
+  for (let i = 0; i < count; i++) {
+    const pick = i + Math.floor(Math.random() * (pool.length - i))
+    ;[pool[i], pool[pick]] = [pool[pick], pool[i]]
+  }
+  return pool.slice(0, count).map((card) => toCard(card, deckId))
+}
+
 function toPage(cards: OfflineCard[], deckId: number, number: number, size: number): CardPage {
   return {
     content: cards.slice(number * size, (number + 1) * size).map((card) => toCard(card, deckId)),

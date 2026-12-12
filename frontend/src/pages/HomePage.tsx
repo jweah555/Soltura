@@ -21,7 +21,7 @@ export function HomePage() {
 
   return (
     <>
-      <p className="greeting">Hi, {session?.user.displayName}</p>
+      <p className="greeting">Hi, {session?.user.firstName ?? session?.user.displayName}</p>
       <h1>What do you want to practice?</h1>
       <ul className="features">
         {FEATURES.map((feature) => (

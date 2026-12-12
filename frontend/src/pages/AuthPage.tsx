@@ -10,12 +10,13 @@ import { setSession } from '../session'
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const registering = mode === 'register'
   const options = useAuthOptions().data
-  const [displayName, setDisplayName] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const auth = useMutation({
     mutationFn: () =>
-      registering ? api.register({ displayName, email, password }) : api.login({ email, password }),
+      registering ? api.register({ firstName, lastName, email, password }) : api.login({ email, password }),
     onSuccess: setSession,
   })
 
@@ -39,16 +40,28 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       <h1>{registering ? 'Create your account' : 'Log in'}</h1>
       <form onSubmit={submit}>
         {registering && (
-          <label>
-            Name
-            <input
-              value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
-              autoComplete="name"
-              maxLength={100}
-              required
-            />
-          </label>
+          <div className="name-fields">
+            <label>
+              First name
+              <input
+                value={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+                autoComplete="given-name"
+                maxLength={50}
+                required
+              />
+            </label>
+            <label>
+              Last name
+              <input
+                value={lastName}
+                onChange={(event) => setLastName(event.target.value)}
+                autoComplete="family-name"
+                maxLength={50}
+                required
+              />
+            </label>
+          </div>
         )}
         <label>
           Email

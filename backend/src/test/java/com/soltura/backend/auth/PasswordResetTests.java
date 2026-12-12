@@ -73,7 +73,7 @@ class PasswordResetTests {
     @BeforeEach
     void createUser() {
         when(mailer.isConfigured()).thenReturn(true);
-        userRepository.saveAndFlush(new User(email, passwordEncoder.encode("old-password"), "Test", null));
+        userRepository.saveAndFlush(new User(email, passwordEncoder.encode("old-password"), "Test", "User", null));
     }
 
     @Test
@@ -84,7 +84,7 @@ class PasswordResetTests {
                 .andExpect(jsonPath("$.passwordResetEnabled").value(true));
         String newEmail = "new-" + email;
         send("register", """
-                {"email": "%s", "password": "new-password", "displayName": "Test"}
+                {"email": "%s", "password": "new-password", "firstName": "Test", "lastName": "User"}
                 """.formatted(newEmail)).andExpect(status().isForbidden());
         assertTrue(userRepository.findByEmail(newEmail).isEmpty());
         login("old-password").andExpect(status().isOk());

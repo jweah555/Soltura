@@ -33,6 +33,8 @@ export interface Progress {
 export interface User {
   id: number
   email: string
+  /** Missing on accounts made before first and last names were asked for separately. */
+  firstName?: string | null
   displayName: string
   newCardsPerDay: number
 }

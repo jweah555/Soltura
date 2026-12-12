@@ -3,6 +3,7 @@ import {
   offlineQueue,
   rateOffline,
   savedCards,
+  savedCardSample,
   savedCardsInOrder,
   savedDecks,
   savedLanguages,
@@ -128,7 +129,7 @@ export const api = {
 
   health: () => request<void>('GET', '/api/health'),
 
-  register: (input: { email: string; password: string; displayName: string }) =>
+  register: (input: { email: string; password: string; firstName: string; lastName: string }) =>
     request<AuthResponse>('POST', '/api/auth/register', input),
   login: (input: { email: string; password: string }) =>
     request<AuthResponse>('POST', '/api/auth/login', input),
@@ -172,6 +173,11 @@ export const api = {
     withSavedCopy(
       () => request<CardPage>('GET', `/api/decks/${deckId}/cards?oldestFirst=true&page=${page}&size=${size}`),
       () => savedCardsInOrder(deckId, page, size),
+    ),
+  cardSample: (deckId: number, size: number) =>
+    withSavedCopy(
+      () => request<Card[]>('GET', `/api/decks/${deckId}/cards/sample?size=${size}`),
+      () => savedCardSample(deckId, size),
     ),
   createCard: (deckId: number, input: CardInput) =>
     request<Card>('POST', `/api/decks/${deckId}/cards`, input),

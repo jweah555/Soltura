@@ -1,8 +1,15 @@
 package com.soltura.backend.deck;
 
+import com.jayway.jsonpath.JsonPath;
 import com.soltura.backend.ApiTestBase;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.POST;
@@ -111,6 +118,30 @@ class DeckAndCardTests extends ApiTestBase {
         send(GET, cards + "?search=_", token, null).andExpect(jsonPath("$.page.totalElements").value(0));
         send(GET, cards + "?search= ", token, null).andExpect(jsonPath("$.page.totalElements").value(3));
         send(GET, cards + "?search=" + "a".repeat(201), token, null).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void picksRandomCards() throws Exception {
+        String token = newUserToken();
+        int deckId = idOf(send(POST, "/api/decks", token, "{\"name\": \"Sample\", \"language\": \"FR\"}"));
+        String cards = "/api/decks/" + deckId + "/cards";
+        for (int i = 0; i < 12; i++) {
+            send(POST, cards, token, "{\"front\": \"front %d\", \"back\": \"back\"}".formatted(i));
+        }
+
+        Set<List<Integer>> samples = new HashSet<>();
+        for (int i = 0; i < 5; i++) {
+            List<Integer> ids = JsonPath.read(send(GET, cards + "/sample?size=10", token, null)
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(), "$[*].id");
+            assertEquals(10, new HashSet<>(ids).size());
+            samples.add(ids);
+        }
+        assertTrue(samples.size() > 1);
+
+        send(GET, cards + "/sample?size=50", token, null).andExpect(jsonPath("$.length()").value(12));
+        send(GET, cards + "/sample?size=51", token, null).andExpect(status().isBadRequest());
+        send(GET, cards + "/sample?size=10", newUserToken(), null).andExpect(status().isNotFound());
     }
 
     @Test

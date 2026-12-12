@@ -6,6 +6,7 @@ import { BLANKS, READER, SENTENCES } from './features'
 import { AuthPage } from './pages/AuthPage'
 import { DeckPage } from './pages/DeckPage'
 import { DecksPage } from './pages/DecksPage'
+import { FlipChoicePage } from './pages/FlipChoicePage'
 import { FlipPage } from './pages/FlipPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
@@ -40,13 +41,14 @@ export default function App() {
           <Route path="/cards/suggested" element={<SuggestedDecksPage />} />
           <Route path="/cards/import" element={<ImportDeckPage />} />
           <Route path="/cards/decks/:deckId" element={<DeckPage />} />
+          <Route path="/cards/decks/:deckId/flip" element={<FlipChoicePage />} />
           <Route path="/cards/decks/:deckId/import" element={<ImportPage />} />
           <Route path="/reader" element={<PlannedFeaturePage key="reader" feature={READER} />} />
           <Route path="/sentences" element={<PlannedFeaturePage key="sentences" feature={SENTENCES} />} />
           <Route path="/blanks" element={<PlannedFeaturePage key="blanks" feature={BLANKS} />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
-        <Route path="/cards/decks/:deckId/flip" element={<FlipPage />} />
+        <Route path="/cards/decks/:deckId/flip/:amount" element={<FlipPage />} />
         <Route path="/cards/decks/:deckId/review" element={<ReviewPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

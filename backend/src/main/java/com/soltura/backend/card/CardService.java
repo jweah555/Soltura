@@ -2,6 +2,7 @@ package com.soltura.backend.card;
 
 import com.soltura.backend.deck.Deck;
 import com.soltura.backend.deck.DeckService;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 
 @Service
 public class CardService {
@@ -31,6 +34,12 @@ public class CardService {
                 ? cardRepository.findByDeckId(deck.getId(), pageable)
                 : cardRepository.search(deck.getId(), "%" + search.strip().replaceAll("[!%_]", "!$0") + "%", pageable);
         return cards.map(CardResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CardResponse> sample(Long userId, Long deckId, int size) {
+        Deck deck = deckService.findOwned(userId, deckId);
+        return cardRepository.findRandom(deck.getId(), Limit.of(size)).stream().map(CardResponse::from).toList();
     }
 
     @Transactional

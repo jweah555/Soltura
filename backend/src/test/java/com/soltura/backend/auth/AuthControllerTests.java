@@ -43,6 +43,9 @@ class AuthControllerTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.user.email").value(email))
+                .andExpect(jsonPath("$.user.firstName").value("Ana María"))
+                .andExpect(jsonPath("$.user.lastName").value("López"))
+                .andExpect(jsonPath("$.user.displayName").value("Ana María López"))
                 .andExpect(jsonPath("$.user.passwordHash").doesNotExist());
 
         User user = userRepository.findByEmail(email).orElseThrow();
@@ -115,7 +118,7 @@ class AuthControllerTests {
         return mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": "%s", "password": "%s", "displayName": "Test", "nativeLanguage": "en"}
+                        {"email": "%s", "password": "%s", "firstName": " Ana María ", "lastName": "López", "nativeLanguage": "en"}
                         """.formatted(email, password)));
     }
 

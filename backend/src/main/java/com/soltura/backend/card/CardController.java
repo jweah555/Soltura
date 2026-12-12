@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api")
 public class CardController {
@@ -39,6 +41,14 @@ public class CardController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
         return new PagedModel<>(cardService.list(userId, deckId, search, oldestFirst, page, size));
+    }
+
+    @GetMapping("/decks/{deckId}/cards/sample")
+    public List<CardResponse> sample(
+            @CurrentUserId Long userId,
+            @PathVariable Long deckId,
+            @RequestParam @Min(1) @Max(50) int size) {
+        return cardService.sample(userId, deckId, size);
     }
 
     @PostMapping("/decks/{deckId}/cards")

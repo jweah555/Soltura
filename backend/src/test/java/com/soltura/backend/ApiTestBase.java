@@ -37,7 +37,7 @@ public abstract class ApiTestBase {
 
     protected String newUserToken() {
         String email = "test-" + UUID.randomUUID() + "@example.com";
-        return tokenService.createToken(userRepository.saveAndFlush(new User(email, "unused", "Test", null)));
+        return tokenService.createToken(userRepository.saveAndFlush(new User(email, "unused", "Test", "User", null)));
     }
 
     protected ResultActions send(HttpMethod method, String path, String token, String body) throws Exception {

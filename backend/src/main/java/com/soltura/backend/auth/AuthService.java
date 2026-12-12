@@ -49,7 +49,8 @@ public class AuthService {
         User user = new User(
                 email,
                 hashPassword(request.password()),
-                request.displayName().strip(),
+                request.firstName().strip(),
+                request.lastName().strip(),
                 request.nativeLanguage());
         try {
             return respond(userRepository.saveAndFlush(user));
