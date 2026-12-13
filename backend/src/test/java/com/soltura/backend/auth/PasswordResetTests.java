@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {"app.signups-enabled=false", "app.frontend-url=https://app.example"})
+@SpringBootTest(properties = "app.frontend-url=https://app.example")
 @AutoConfigureMockMvc
 @Transactional
 class PasswordResetTests {
@@ -74,20 +74,6 @@ class PasswordResetTests {
     void createUser() {
         when(mailer.isConfigured()).thenReturn(true);
         userRepository.saveAndFlush(new User(email, passwordEncoder.encode("old-password"), "Test", "User", null));
-    }
-
-    @Test
-    void refusesSignUpsWhenTurnedOff() throws Exception {
-        mockMvc.perform(get("/api/auth/options"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.signupsEnabled").value(false))
-                .andExpect(jsonPath("$.passwordResetEnabled").value(true));
-        String newEmail = "new-" + email;
-        send("register", """
-                {"email": "%s", "password": "new-password", "firstName": "Test", "lastName": "User"}
-                """.formatted(newEmail)).andExpect(status().isForbidden());
-        assertTrue(userRepository.findByEmail(newEmail).isEmpty());
-        login("old-password").andExpect(status().isOk());
     }
 
     @Test

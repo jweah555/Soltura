@@ -15,9 +15,6 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      # New accounts are refused unless this is set to true in Render.
-      - key: SIGNUPS_ENABLED
-        sync: false
       # Both are needed for password reset emails.
       - key: BREVO_API_KEY
         sync: false

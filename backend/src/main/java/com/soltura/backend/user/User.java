@@ -40,6 +40,9 @@ public class User {
     @Column(name = "new_cards_per_day", nullable = false)
     private int newCardsPerDay = 20;
 
+    @Column(name = "is_admin", nullable = false)
+    private boolean admin;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -102,6 +105,14 @@ public class User {
 
     public void setNewCardsPerDay(int newCardsPerDay) {
         this.newCardsPerDay = newCardsPerDay;
+    }
+
+    public boolean isAdmin() {
+        return admin;
+    }
+
+    public void setAdmin(boolean admin) {
+        this.admin = admin;
     }
 
     public Instant getCreatedAt() {

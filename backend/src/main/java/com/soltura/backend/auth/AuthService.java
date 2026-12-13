@@ -1,9 +1,9 @@
 package com.soltura.backend.auth;
 
+import com.soltura.backend.settings.AppSettings;
 import com.soltura.backend.user.User;
 import com.soltura.backend.user.UserRepository;
 import com.soltura.backend.user.UserResponse;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,27 +21,35 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
-    private final boolean signupsEnabled;
+    private final AppSettings appSettings;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             TokenService tokenService,
-            @Value("${app.signups-enabled}") boolean signupsEnabled) {
+            AppSettings appSettings) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
-        this.signupsEnabled = signupsEnabled;
+        this.appSettings = appSettings;
     }
 
     public boolean signupsEnabled() {
-        return signupsEnabled;
+        return appSettings.signupsEnabled();
     }
 
     public AuthResponse register(RegisterRequest request) {
-        if (!signupsEnabled) {
+        if (!signupsEnabled()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "New sign-ups are closed right now");
         }
+        return respond(create(request, false));
+    }
+
+    void createAdmin(RegisterRequest request) {
+        create(request, true);
+    }
+
+    private User create(RegisterRequest request, boolean admin) {
         String email = request.email().toLowerCase(Locale.ROOT);
         if (userRepository.findByEmail(email).isPresent()) {
             throw emailTaken();
@@ -52,8 +60,9 @@ public class AuthService {
                 request.firstName().strip(),
                 request.lastName().strip(),
                 request.nativeLanguage());
+        user.setAdmin(admin);
         try {
-            return respond(userRepository.saveAndFlush(user));
+            return userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             throw emailTaken();
         }

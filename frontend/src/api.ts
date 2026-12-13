@@ -141,6 +141,9 @@ export const api = {
   me: () => withSavedCopy(fresh.me, savedUser),
   setNewCardsPerDay: (newCardsPerDay: number) => request<User>('PUT', '/api/users/me', { newCardsPerDay }),
 
+  setSignupsEnabled: (signupsEnabled: boolean) =>
+    request<void>('PUT', '/api/admin/settings', { signupsEnabled }),
+
   progress: async () => {
     const saved = (await studyingOffline()) ? await savedProgress() : undefined
     return saved ?? withSavedCopy(fresh.progress, savedProgress)

@@ -37,6 +37,7 @@ export interface User {
   firstName?: string | null
   displayName: string
   newCardsPerDay: number
+  admin: boolean
 }
 
 export interface AuthOptions {

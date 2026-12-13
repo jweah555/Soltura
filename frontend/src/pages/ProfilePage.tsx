@@ -5,6 +5,7 @@ import { BarColorPicker } from '../components/BarColorPicker'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
 import { OfflineSettings } from '../components/OfflineSettings'
+import { SignupsSwitch } from '../components/SignupsSwitch'
 import { disableOffline } from '../offline/actions'
 import { useOffline } from '../offline/store'
 import { useLanguages, useMe } from '../queries'
@@ -49,6 +50,12 @@ export function ProfilePage() {
         <ErrorMessage error={me.error} onRetry={() => me.refetch()} />
         {me.data && <NewCardsForm perDay={me.data.newCardsPerDay} />}
       </section>
+      {me.data?.admin && (
+        <section className="panel">
+          <h2>Admin</h2>
+          <SignupsSwitch />
+        </section>
+      )}
       <section className="panel">
         <h2>Menu color</h2>
         <BarColorPicker />

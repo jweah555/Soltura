@@ -10,6 +10,7 @@ public record UserResponse(
         String displayName,
         String nativeLanguage,
         int newCardsPerDay,
+        boolean admin,
         Instant createdAt) {
 
     public static UserResponse from(User user) {
@@ -21,6 +22,7 @@ public record UserResponse(
                 user.getDisplayName(),
                 user.getNativeLanguage(),
                 user.getNewCardsPerDay(),
+                user.isAdmin(),
                 user.getCreatedAt());
     }
 }

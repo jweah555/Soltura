@@ -1,8 +1,10 @@
 package com.soltura.backend.auth;
 
 import com.jayway.jsonpath.JsonPath;
+import com.soltura.backend.settings.AppSettings;
 import com.soltura.backend.user.User;
 import com.soltura.backend.user.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "app.signups-enabled=true")
+@SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
 class AuthControllerTests {
@@ -36,6 +38,14 @@ class AuthControllerTests {
     private UserRepository userRepository;
 
     private final String email = "test-" + UUID.randomUUID() + "@example.com";
+
+    @Autowired
+    private AppSettings appSettings;
+
+    @BeforeEach
+    void allowSignUps() {
+        appSettings.setSignupsEnabled(true);
+    }
 
     @Test
     void registersUserWithHashedPassword() throws Exception {

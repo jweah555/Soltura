@@ -1,0 +1,9 @@
+ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Always exactly one row.
+CREATE TABLE app_settings (
+    id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
+    signups_enabled BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+INSERT INTO app_settings DEFAULT VALUES;
