@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, FileUp } from 'lucide-react'
+import { ArrowLeft, ChevronDown, FileUp } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
@@ -147,6 +147,7 @@ function StudyPanel({ deckId }: { deckId: number }) {
 }
 
 function Cards({ deck }: { deck: Deck }) {
+  const [open, setOpen] = useState(false)
   const [page, setPage] = useState(0)
   const [typed, setTyped] = useState('')
   const [search, setSearch] = useState('')
@@ -172,6 +173,13 @@ function Cards({ deck }: { deck: Deck }) {
     ])
   }
 
+  function toggle() {
+    setOpen(!open)
+    setTyped('')
+    setSearch('')
+    setPage(0)
+  }
+
   const total = cards.data?.page.totalElements ?? 0
   const totalPages = cards.data?.page.totalPages ?? 0
 
@@ -195,48 +203,60 @@ function Cards({ deck }: { deck: Deck }) {
         />
       </section>
       <section>
-        <div className="panel-heading">
-          <h2 role="status">
-            {total.toLocaleString()} {total === 1 ? 'card' : 'cards'}{search && ' found'}
-          </h2>
-          {(total > 0 || typed || search) && (
-            <input
-              type="search"
-              className="card-search"
-              aria-label="Search cards"
-              placeholder="Search cards"
-              value={typed}
-              maxLength={200}
-              onChange={(event) => setTyped(event.target.value)}
-            />
+        <h2 className="cards-tab">
+          <button type="button" aria-expanded={open} aria-controls="deck-cards" onClick={toggle}>
+            <span>
+              <span role="status">
+                {cards.data ? `${total.toLocaleString()} ${total === 1 ? 'card' : 'cards'}${search && ' found'}` : 'Cards'}
+              </span>
+              <small>{open ? 'Click the dropdown to hide the cards' : 'Click the dropdown to see and edit cards'}</small>
+            </span>
+            <ChevronDown aria-hidden size={26} />
+          </button>
+        </h2>
+        <div id="deck-cards" hidden={!open}>
+          {open && (
+            <>
+              {(total > 0 || typed || search) && (
+                <input
+                  type="search"
+                  className="card-search"
+                  aria-label="Search cards"
+                  placeholder="Search cards"
+                  value={typed}
+                  maxLength={200}
+                  onChange={(event) => setTyped(event.target.value)}
+                />
+              )}
+              {cards.isPending && <p className="muted">Loading cards…</p>}
+              <ErrorMessage error={cards.error} onRetry={() => cards.refetch()} />
+              {cards.data && total === 0 && (
+                <p className="muted">{search || typed ? `No cards match “${search}”.` : 'Cards you add will show up here.'}</p>
+              )}
+              <ul className="rows">
+                {cards.data?.content.map((card) => (
+                  <CardRow
+                    key={card.id}
+                    card={card}
+                    language={deck.language}
+                    onChanged={refresh}
+                    onDeleted={async () => {
+                      if (cards.data.content.length === 1 && page > 0) setPage(page - 1)
+                      await refresh()
+                    }}
+                  />
+                ))}
+              </ul>
+              {totalPages > 1 && (
+                <nav className="pager" aria-label="Card pages">
+                  <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Newer</button>
+                  <span>Page {page + 1} of {totalPages}</span>
+                  <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)}>Older</button>
+                </nav>
+              )}
+            </>
           )}
         </div>
-        {cards.isPending && <p className="muted">Loading cards…</p>}
-        <ErrorMessage error={cards.error} onRetry={() => cards.refetch()} />
-        {cards.data && total === 0 && (
-          <p className="muted">{search ? `No cards match “${search}”.` : 'Cards you add will show up here.'}</p>
-        )}
-        <ul className="rows">
-          {cards.data?.content.map((card) => (
-            <CardRow
-              key={card.id}
-              card={card}
-              language={deck.language}
-              onChanged={refresh}
-              onDeleted={async () => {
-                if (cards.data.content.length === 1 && page > 0) setPage(page - 1)
-                await refresh()
-              }}
-            />
-          ))}
-        </ul>
-        {totalPages > 1 && (
-          <nav className="pager" aria-label="Card pages">
-            <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Newer</button>
-            <span>Page {page + 1} of {totalPages}</span>
-            <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)}>Older</button>
-          </nav>
-        )}
       </section>
     </>
   )

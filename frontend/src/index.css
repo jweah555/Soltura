@@ -1124,6 +1124,10 @@ a.tile:hover {
   white-space: nowrap;
 }
 
+.study .button:not(.primary) {
+  color: var(--text);
+}
+
 .study .primary {
   color: #fff;
   background: var(--ink);
@@ -1334,8 +1338,49 @@ a.tile:hover {
   margin-bottom: 0.875rem;
 }
 
+.cards-tab {
+  margin: 0;
+}
+
+.cards-tab button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 1rem 1.125rem;
+  color: var(--ink);
+  text-align: left;
+  white-space: normal;
+  background: var(--lilac);
+  border: 0;
+  border-radius: 1.5rem;
+}
+
+.cards-tab span {
+  display: grid;
+  gap: 0.125rem;
+  font-size: 1.25rem;
+}
+
+.cards-tab small {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.cards-tab svg {
+  flex: none;
+  transition: transform 0.15s;
+}
+
+.cards-tab [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
 .card-search {
-  flex: 0 1 18rem;
+  width: 100%;
+  margin: 0.75rem 0;
 }
 
 .flashcard p {
