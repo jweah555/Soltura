@@ -142,16 +142,22 @@ class MakeAudioRunner implements ApplicationRunner {
         return jdbcClient.sql("""
                         select language_code, text
                         from (
-                            select distinct d.language_code, spoken_text(c.front) as text
+                            select d.language_code, spoken_text(c.front) as text, min(d.size) as deck_size
                             from suggested_cards c
-                            join suggested_decks d using (suggested_deck_id)
+                            join (
+                                select suggested_deck_id, language_code, count(*) as size
+                                from suggested_decks
+                                join suggested_cards using (suggested_deck_id)
+                                group by suggested_deck_id
+                            ) d using (suggested_deck_id)
                             where d.language_code in ('ES', 'FR')
+                            group by 1, 2
                         ) texts
                         where text ~ '[[:alpha:]]' and not exists (
                             select 1 from audio_clips a
                             where a.language_code = texts.language_code and a.spoken_text = texts.text)
-                        -- Shuffled, so each deck gets an even mix of the two voices.
-                        order by md5(text), language_code
+                        -- Small decks first, so they are ready sooner. Shuffled, so each gets an even mix of voices.
+                        order by deck_size, md5(text), language_code
                         limit ?
                         """)
                 .param(limit)
