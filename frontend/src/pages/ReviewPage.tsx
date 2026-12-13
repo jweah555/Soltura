@@ -3,6 +3,7 @@ import { Pencil, Undo2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError } from '../api'
+import { AudioButton } from '../components/AudioButton'
 import { CardForm } from '../components/CardForm'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { formatInterval } from '../interval'
@@ -98,7 +99,7 @@ export function ReviewPage() {
 
   function changeCard(changed: Card) {
     const apply = (card: QueuedCard) =>
-      card.id === changed.id ? { ...card, front: changed.front, back: changed.back } : card
+      card.id === changed.id ? { ...card, front: changed.front, back: changed.back, audioId: changed.audioId } : card
     setBatch({ fetchedAt, upcoming: upcoming.map(apply), done })
     setHistory(history.map((review) => ({ ...review, card: apply(review.card) })))
     void queryClient.invalidateQueries({ queryKey: ['cards', deckId] })
@@ -257,6 +258,7 @@ function ReviewCard({ card, language, editing, onEditing, onChanged, onDone }: R
           </button>
         )}
         <p className="prompt" lang={language?.toLowerCase()}>{card.front}</p>
+        {card.audioId && <AudioButton key={card.audioId} audioId={card.audioId} />}
         {revealed && <p className="answer">{card.back}</p>}
       </article>
       <ErrorMessage error={error} />

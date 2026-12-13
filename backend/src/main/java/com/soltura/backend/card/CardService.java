@@ -2,6 +2,7 @@ package com.soltura.backend.card;
 
 import com.soltura.backend.deck.Deck;
 import com.soltura.backend.deck.DeckService;
+import jakarta.persistence.EntityManager;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -19,10 +20,12 @@ public class CardService {
 
     private final CardRepository cardRepository;
     private final DeckService deckService;
+    private final EntityManager entityManager;
 
-    public CardService(CardRepository cardRepository, DeckService deckService) {
+    public CardService(CardRepository cardRepository, DeckService deckService, EntityManager entityManager) {
         this.cardRepository = cardRepository;
         this.deckService = deckService;
+        this.entityManager = entityManager;
     }
 
     @Transactional(readOnly = true)
@@ -46,7 +49,7 @@ public class CardService {
     public CardResponse create(Long userId, Long deckId, CardRequest request) {
         Deck deck = deckService.findOwned(userId, deckId);
         Card card = new Card(deck, request.front().strip(), request.back().strip());
-        return CardResponse.from(cardRepository.save(card));
+        return saved(card);
     }
 
     @Transactional
@@ -54,12 +57,18 @@ public class CardService {
         Card card = findOwned(userId, cardId);
         card.setFront(request.front().strip());
         card.setBack(request.back().strip());
-        return CardResponse.from(card);
+        return saved(card);
     }
 
     @Transactional
     public void delete(Long userId, Long cardId) {
         cardRepository.delete(findOwned(userId, cardId));
+    }
+
+    private CardResponse saved(Card card) {
+        cardRepository.saveAndFlush(card);
+        entityManager.refresh(card);
+        return CardResponse.from(card);
     }
 
     private Card findOwned(Long userId, Long cardId) {

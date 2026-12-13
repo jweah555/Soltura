@@ -47,7 +47,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const token = path.startsWith('/api/auth/') ? undefined : getSession()?.token
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
@@ -75,6 +75,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     if (response.status === 401 && token && getSession()?.token === token) setSession(null)
     throw new ApiError(response.status, await errorMessage(response))
   }
+  return response
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await send(method, path, body)
   return response.status === 204 ? (undefined as T) : response.json()
 }
 
@@ -182,6 +187,7 @@ export const api = {
       () => request<Card[]>('GET', `/api/decks/${deckId}/cards/sample?size=${size}`),
       () => savedCardSample(deckId, size),
     ),
+  audio: async (audioId: number) => (await send('GET', `/api/audio/${audioId}`)).blob(),
   createCard: (deckId: number, input: CardInput) =>
     request<Card>('POST', `/api/decks/${deckId}/cards`, input),
   importCards: (deckId: number, cards: CardInput[]) =>

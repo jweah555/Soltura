@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.Formula;
 
 import java.time.Instant;
 
@@ -32,6 +33,12 @@ public class Card {
 
     @Column(nullable = false, length = 2000)
     private String back;
+
+    @Formula("""
+            (select a.audio_clip_id from audio_clips a join decks d on d.language_code = a.language_code
+            where d.deck_id = deck_id and a.spoken_text = spoken_text(front))
+            """)
+    private Long audioId;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -68,6 +75,11 @@ public class Card {
 
     public void setBack(String back) {
         this.back = back;
+    }
+
+    /** The recording of the front, or null if there is none. Only up to date when the card was just loaded. */
+    public Long getAudioId() {
+        return audioId;
     }
 
     public Instant getCreatedAt() {

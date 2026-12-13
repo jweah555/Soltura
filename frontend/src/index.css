@@ -1314,6 +1314,15 @@ a.tile:hover {
   border-radius: 50%;
 }
 
+.play-audio {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
 .flashcard-edit {
   align-self: center;
   padding: 1.5rem;

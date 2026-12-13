@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { api } from '../api'
+import { AutoplaySwitch } from '../components/AutoplaySwitch'
 import { BarColorPicker } from '../components/BarColorPicker'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
@@ -49,6 +50,10 @@ export function ProfilePage() {
         <p className="muted">How many cards you start each day, across all your decks. Reviews don’t count.</p>
         <ErrorMessage error={me.error} onRetry={() => me.refetch()} />
         {me.data && <NewCardsForm perDay={me.data.newCardsPerDay} />}
+      </section>
+      <section className="panel">
+        <h2>Audio</h2>
+        <AutoplaySwitch />
       </section>
       {me.data?.admin && (
         <section className="panel">

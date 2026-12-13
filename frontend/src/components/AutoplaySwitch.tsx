@@ -1,0 +1,15 @@
+import { setAutoplay, useAutoplay } from '../audio'
+
+export function AutoplaySwitch() {
+  const autoplay = useAutoplay()
+  return (
+    <label className="switch">
+      Play audio automatically
+      <span className="muted">
+        Plays each card’s audio as soon as the card appears. The voices are AI-generated, not recordings of people.
+        Saved on this device.
+      </span>
+      <input type="checkbox" role="switch" checked={autoplay} onChange={(event) => setAutoplay(event.target.checked)} />
+    </label>
+  )
+}

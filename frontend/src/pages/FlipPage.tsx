@@ -3,6 +3,7 @@ import { RotateCcw, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { api } from '../api'
+import { AudioButton } from '../components/AudioButton'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { SAMPLE_SIZES, savedPlace, savePlace } from '../flip'
 import { useDecks } from '../queries'
@@ -133,6 +134,7 @@ function FlipSession({ deckId, index, total, card, error, onRetry, onGoTo, child
             onClick={() => setRevealed(!revealed)}
           >
             <p className="prompt" lang={language?.toLowerCase()}>{card.front}</p>
+            {card.audioId && <AudioButton key={card.audioId} audioId={card.audioId} />}
             {revealed && <p className="answer">{card.back}</p>}
           </article>
           <div className="flip-actions">

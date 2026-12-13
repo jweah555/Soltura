@@ -2,7 +2,7 @@ package com.soltura.backend.card;
 
 import java.time.Instant;
 
-public record CardResponse(Long id, Long deckId, String front, String back, Instant createdAt) {
+public record CardResponse(Long id, Long deckId, String front, String back, Long audioId, Instant createdAt) {
 
     public static CardResponse from(Card card) {
         return new CardResponse(
@@ -10,6 +10,7 @@ public record CardResponse(Long id, Long deckId, String front, String back, Inst
                 card.getDeck().getId(),
                 card.getFront(),
                 card.getBack(),
+                card.getAudioId(),
                 card.getCreatedAt());
     }
 }

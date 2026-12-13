@@ -6,7 +6,7 @@ import io.github.openspacedrepetition.Rating;
 import java.util.Map;
 
 public record QueuedCardResponse(
-        Long id, Long deckId, String front, String back, int reps, Map<Rating, Long> intervalSeconds) {
+        Long id, Long deckId, String front, String back, Long audioId, int reps, Map<Rating, Long> intervalSeconds) {
 
     public static QueuedCardResponse from(CardProgress progress, Map<Rating, Long> intervalSeconds) {
         Card card = progress.getCard();
@@ -15,6 +15,7 @@ public record QueuedCardResponse(
                 card.getDeck().getId(),
                 card.getFront(),
                 card.getBack(),
+                card.getAudioId(),
                 progress.getReps(),
                 intervalSeconds);
     }
