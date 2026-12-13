@@ -53,6 +53,10 @@ class MakeAudioRunner implements ApplicationRunner {
     private static final long MILLIS_BETWEEN_REQUESTS = 1050;
     private static final int ATTEMPTS = 6;
 
+    /** Exit codes: make-audio.sh tries again after a lost connection, but not if Speechify refuses. */
+    private static final int CONNECTION_LOST = 1;
+    private static final int REFUSED = 2;
+
     private record Text(String language, String text) {
     }
 
@@ -86,17 +90,17 @@ class MakeAudioRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        int status = 1;
+        int status = REFUSED;
         if (apiKey.isEmpty()) {
             System.err.println("Add SPEECHIFY_API_KEY to backend/.env first.");
         } else {
-            status = makeAll() ? 0 : 1;
+            status = makeAll();
         }
         int result = status;
         System.exit(SpringApplication.exit(context, () -> result));
     }
 
-    private boolean makeAll() throws IOException, InterruptedException {
+    private int makeAll() throws IOException, InterruptedException {
         List<Text> missing = missing();
         Map<String, Integer> recorded = new HashMap<>();
         jdbcClient.sql("select voice, count(*) from audio_clips group by voice")
@@ -116,7 +120,7 @@ class MakeAudioRunner implements ApplicationRunner {
                 sound = speak(text, voice);
             } catch (RestClientException e) {
                 System.err.printf("Stopped after %d: %s%n", made, e.getMessage());
-                return false;
+                return e instanceof HttpClientErrorException ? REFUSED : CONNECTION_LOST;
             }
             ShortBuffer samples = ByteBuffer.wrap(sound).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
             if (samples.remaining() < MIN_SAMPLES || !evenOutVolume(samples)) {
@@ -135,7 +139,7 @@ class MakeAudioRunner implements ApplicationRunner {
             }
         }
         System.out.printf("Done. Made %d, skipped %d.%n", made, skipped);
-        return skipped == 0;
+        return 0;
     }
 
     private List<Text> missing() {
