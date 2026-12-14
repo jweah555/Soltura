@@ -72,6 +72,28 @@ class AudioTests extends ApiTestBase {
     }
 
     @Test
+    void findsAndPlaysTheRecordingOfAnExampleSentence() throws Exception {
+        int clip = addClip("EN", "They tested the zz word.");
+        String token = newUserToken();
+        int deck = newDeck(token, "EN");
+        send(HttpMethod.GET, "/api/audio/" + clip, token, null).andExpect(status().isNotFound());
+        for (String back : List.of("prueba", "prueba · They tested the zz word", "a · b · They tested the zz word.")) {
+            send(HttpMethod.POST, "/api/decks/" + deck + "/cards", token, card("zz", back))
+                    .andExpect(jsonPath("$.sentenceAudioId").value(nullValue()));
+        }
+        send(HttpMethod.GET, "/api/audio/" + clip, token, null).andExpect(status().isNotFound());
+        send(HttpMethod.POST, "/api/decks/" + deck + "/cards", token, card("zz", "prueba · They tested the zz word."))
+                .andExpect(jsonPath("$.audioId").value(nullValue()))
+                .andExpect(jsonPath("$.sentenceAudioId").value(clip));
+        send(HttpMethod.GET, "/api/audio/" + clip, token, null).andExpect(status().isOk());
+        send(HttpMethod.GET, "/api/audio/" + clip, newUserToken(), null).andExpect(status().isNotFound());
+    }
+
+    private static String card(String front, String back) {
+        return "{\"front\": \"" + front + "\", \"back\": \"" + back + "\"}";
+    }
+
+    @Test
     void recordsNewCardsOnce() throws Exception {
         jdbcClient.sql("delete from audio_requests").update();
         addClip("ES", "ya grabada");
@@ -129,6 +151,11 @@ class AudioTests extends ApiTestBase {
         assertEquals("Sin embargo.", Pronouncer.say("ES", "sin embargo embargo"));
         assertEquals("Najé.", Pronouncer.say("FR", "nager"));
         assertEquals("Reed.", Pronouncer.say("EN", "read"));
+        assertEquals("I reed the Bible every night before I go to sleep.",
+                Pronouncer.say("EN", "I read the Bible every night before I go to sleep."));
+        assertEquals("He red the script of the play three times.",
+                Pronouncer.say("EN", "He read the script of the play three times."));
+        assertEquals("We read here.", Pronouncer.say("EN", "We read here."));
         assertEquals("On peut parler français ?", Pronouncer.say("FR", "On peut parler français ?"));
     }
 

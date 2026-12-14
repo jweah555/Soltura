@@ -3,6 +3,7 @@ package com.soltura.backend.audio;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** Turns card texts that read badly aloud into something a voice can say. */
 final class Pronouncer {
@@ -61,6 +62,31 @@ final class Pronouncer {
             Map.entry("FR:nager", "isabelle-agent"),
             Map.entry("FR:neiger", "isabelle-agent"));
 
+    /** "Read" sounds like "reed" or "red". In these example sentences it is the one a voice should say. */
+    private static final Set<String> READ_LIKE_REED = Set.of(
+            "A library is a place where people can read books.",
+            "Children learn to read at a gradual pace. They do not learn right away.",
+            "Did you read the article in the newspaper about the soccer game?",
+            "He had to read several books for class.",
+            "He turned back to the previous page to read the paragraph again.",
+            "I do not let anybody read my diary.",
+            "I read the Bible every night before I go to sleep.",
+            "Many people volunteered to help the adults learn to read.",
+            "Samuel has made it a practice to read the newspaper every morning.",
+            "She likes to read fashion magazines.");
+    private static final Set<String> READ_LIKE_RED = Set.of(
+            "He changed his outlook about rats after he read a book about them.",
+            "He didn’t appear at all surprised when he read the article.",
+            "He read the script of the play three times.",
+            "I read an autobiography about my favorite entertainer.",
+            "I read many significant novels as a literature major in university.",
+            "I read my vocabulary list and highlighted the most difficult words.",
+            "I was horrified when I read about the old lady who was attacked.",
+            "Minerva was appalled when she read the email from her enemy.",
+            "She read a book to keep from being idle.",
+            "She read the students British version of the Chinese fairy tale.",
+            "We read a biography about Charles Darwin in science class.");
+
     private Pronouncer() {
     }
 
@@ -69,7 +95,7 @@ final class Pronouncer {
     }
 
     static String say(String language, String text) {
-        String words = SAY_INSTEAD.getOrDefault(language + ":" + text, text)
+        String words = SAY_INSTEAD.getOrDefault(language + ":" + text, withClearRead(language, text))
                 .replaceFirst("^un/une (.+)$", "un $1, une $1")
                 .replaceAll("\\s*[;:]\\s*$", "")
                 .replaceAll("\\s*[;:]\\s+", ", ")
@@ -77,5 +103,14 @@ final class Pronouncer {
         // Without an ending, the voice adds sounds of its own after a single word.
         String sentence = words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
         return sentence.matches(".*[.?!…]") ? sentence : sentence + ".";
+    }
+
+    private static String withClearRead(String language, String text) {
+        if (!language.equals("EN")) {
+            return text;
+        }
+        return READ_LIKE_REED.contains(text) ? text.replaceFirst("\\bread\\b", "reed")
+                : READ_LIKE_RED.contains(text) ? text.replaceFirst("\\bread\\b", "red")
+                : text;
     }
 }

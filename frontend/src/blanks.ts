@@ -96,7 +96,8 @@ function fromExample(card: Card, language: Language): Sentence | null {
   const found = [...sentence.matchAll(formsOf(front, language))]
   // A second copy would give the answer away.
   if (found.length !== 1) return null
-  return cut(card, language, sentence, found[0].index, found[0].index + found[0][0].length, meaning)
+  const audioId = card.sentenceAudioId ?? card.audioId
+  return cut({ ...card, audioId }, language, sentence, found[0].index, found[0].index + found[0][0].length, meaning)
 }
 
 function formsOf(front: string, language: Language) {

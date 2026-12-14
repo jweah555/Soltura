@@ -72,6 +72,8 @@ export interface Card {
   back: string
   /** The recording of the front. Missing on cards without one and on cards saved for offline use. */
   audioId?: number | null
+  /** The recording of the example sentence on the back. */
+  sentenceAudioId?: number | null
 }
 
 export interface OfflineCard {
