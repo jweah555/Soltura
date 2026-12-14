@@ -69,6 +69,7 @@ class AudioTests extends ApiTestBase {
         assertEquals("Acuerdo, de acuerdo.", Pronouncer.say("ES", "acuerdo; de acuerdo"));
         assertEquals("Revés, al revés.", Pronouncer.say("ES", "revés: al revés:"));
         assertEquals("Sin embargo.", Pronouncer.say("ES", "sin embargo embargo"));
+        assertEquals("Najé.", Pronouncer.say("FR", "nager"));
         assertEquals("On peut parler français ?", Pronouncer.say("FR", "On peut parler français ?"));
     }
 

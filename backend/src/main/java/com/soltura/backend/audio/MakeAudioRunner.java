@@ -112,9 +112,10 @@ class MakeAudioRunner implements ApplicationRunner {
         int skipped = 0;
         for (Text text : missing) {
             List<String> voices = VOICES.get(text.language());
-            String voice = recorded.getOrDefault(voices.get(0), 0) <= recorded.getOrDefault(voices.get(1), 0)
+            String lessUsed = recorded.getOrDefault(voices.get(0), 0) <= recorded.getOrDefault(voices.get(1), 0)
                     ? voices.get(0)
                     : voices.get(1);
+            String voice = Pronouncer.voiceFor(text.language(), text.text()).orElse(lessUsed);
             byte[] sound;
             try {
                 sound = speak(text, voice);
