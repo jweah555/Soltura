@@ -8,10 +8,12 @@ interface AudioButtonProps {
   audioId: number
   /** One of many on the page: loads when pressed, with no automatic play or keyboard shortcut. */
   inList?: boolean
+  /** The main thing on the page, for when the answer is what you hear. */
+  large?: boolean
 }
 
 /** Plays the recording of a card. Use the recording's number as the key, so a new card starts fresh. */
-export function AudioButton({ audioId, inList = false }: AudioButtonProps) {
+export function AudioButton({ audioId, inList = false, large = false }: AudioButtonProps) {
   const autoplay = useAutoplay()
   const [failed, setFailed] = useState(false)
   const sound = useQuery({
@@ -42,6 +44,8 @@ export function AudioButton({ audioId, inList = false }: AudioButtonProps) {
   useEffect(() => {
     if (inList) return
     function onKeyDown(event: KeyboardEvent) {
+      const { target } = event
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.key.toLowerCase() !== 'p') return
       void listen()
     }
@@ -53,15 +57,17 @@ export function AudioButton({ audioId, inList = false }: AudioButtonProps) {
     <>
       <button
         type="button"
-        className="play-audio"
+        className={large ? 'play-audio large' : 'play-audio'}
         aria-label="Listen"
         title={inList ? 'Listen' : 'Listen (P)'}
+        // Keeps the cursor in the answer box while listening again.
+        onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => {
           event.stopPropagation()
           void listen()
         }}
       >
-        <Volume2 aria-hidden size={inList ? 20 : 24} />
+        <Volume2 aria-hidden size={large ? 40 : inList ? 20 : 24} />
       </button>
       {failed && <small className="muted" role="status">Couldn’t play the audio. Try again.</small>}
     </>
