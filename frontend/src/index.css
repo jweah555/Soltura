@@ -1177,6 +1177,33 @@ a.tile:hover {
   grid-row: auto;
 }
 
+.card-row .play-audio {
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+.rows:has(> .card-row) {
+  container-type: inline-size;
+}
+
+/* Too narrow for the text and four buttons side by side. */
+@container (max-width: 32rem) {
+  .card-row:has(.quiet) .actions {
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    grid-row: auto;
+    margin-left: -0.75rem;
+  }
+
+  .card-row .confirm {
+    margin-left: 0.75rem;
+  }
+}
+
 .card-row .error {
   grid-column: 1 / -1;
 }

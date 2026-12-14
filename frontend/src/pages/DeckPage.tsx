@@ -3,10 +3,12 @@ import { ArrowLeft, ChevronDown, FileUp } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
+import { AudioButton } from '../components/AudioButton'
 import { CardForm } from '../components/CardForm'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
+import { FlagButton } from '../components/FlagButton'
 import { StudyNotice } from '../components/StudyNotice'
 import { useDecks, useProgress, useStudyBlock } from '../queries'
 import { studyCounts } from '../studyCounts'
@@ -170,6 +172,7 @@ function Cards({ deck }: { deck: Deck }) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['cards', deck.id] }),
       queryClient.invalidateQueries({ queryKey: ['progress'] }),
+      queryClient.invalidateQueries({ queryKey: ['flagged-cards'] }),
     ])
   }
 
@@ -295,6 +298,8 @@ function CardRow({ card, language, onChanged, onDeleted }: CardRowProps) {
       <span className="card-front" lang={language.toLowerCase()}>{card.front}</span>
       <span className="card-back">{card.back}</span>
       <span className="actions">
+        {card.audioId && <AudioButton key={card.audioId} audioId={card.audioId} inList />}
+        <FlagButton card={card} />
         <button type="button" className="quiet" onClick={() => setEditing(true)}>Edit</button>
         <ConfirmButton
           label="Delete"

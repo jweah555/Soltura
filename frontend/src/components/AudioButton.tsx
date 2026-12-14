@@ -61,7 +61,7 @@ export function AudioButton({ audioId, inList = false }: AudioButtonProps) {
           void listen()
         }}
       >
-        <Volume2 aria-hidden size={24} />
+        <Volume2 aria-hidden size={inList ? 20 : 24} />
       </button>
       {failed && <small className="muted" role="status">Couldn’t play the audio. Try again.</small>}
     </>
