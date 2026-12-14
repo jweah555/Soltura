@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
@@ -23,8 +23,11 @@ import {
 import { AudioButton } from '../components/AudioButton'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { SENTENCE_LEVELS, type SentenceLevel } from '../levels'
-import { blankLevelsQuery, useDecks } from '../queries'
-import { playCorrect, playRoundDone } from '../sounds'
+import { audioQuery, blankLevelsQuery, useDecks } from '../queries'
+import { playCorrect, playRoundDone, useSounds } from '../sounds'
+
+/** Lets the sound for a correct answer finish before the recording starts, in milliseconds. */
+const CORRECT_SOUND_LENGTH = 600
 
 const RESULT_TEXT: Record<Result, string> = {
   right: 'Correct',
@@ -140,6 +143,7 @@ interface RoundProps extends RoundData {
 function Round({ blanks, start = 0, total = 0, back, deckId, practice, level, onAgain }: RoundProps) {
   const missedOnly = deckId === undefined
   const [mode] = useState(savedMode)
+  const sounds = useSounds()
   const [turns, setTurns] = useState<Turn[]>(() => blanks.map((blank) => ({ blank, secondTry: false })))
   const [results, setResults] = useState<Result[]>([])
   const [given, setGiven] = useState<string | null>(null)
@@ -151,6 +155,10 @@ function Round({ blanks, start = 0, total = 0, back, deckId, practice, level, on
   const turn = turns[index] as Turn | undefined
   const blank = turn?.blank
   const result = given === null ? undefined : results[index]
+
+  // Loads this recording and the next one early, so each plays right away.
+  const audioIds = new Set(turns.slice(index, index + 2).flatMap(({ blank }) => blank.audioId ?? []))
+  useQueries({ queries: [...audioIds].map(audioQuery) })
 
   function answer(text: string) {
     if (!turn || given !== null) return
@@ -253,7 +261,7 @@ function Round({ blanks, start = 0, total = 0, back, deckId, practice, level, on
         <span>{turn.secondTry ? 'Second try' : `${index + 1} of ${blanks.length}`}</span>
       </header>
       <article className="flashcard">
-        {spelling && blank.audioId && <AudioButton key={index} audioId={blank.audioId} large />}
+        {spelling && blank.audioId && <AudioButton key={index} audioId={blank.audioId} large playAfter={0} />}
         {spelling && !result ? (
           <p>Listen and write the {spelling === 'word' ? 'word' : 'whole phrase'}.</p>
         ) : (
@@ -281,7 +289,13 @@ function Round({ blanks, start = 0, total = 0, back, deckId, practice, level, on
             <span className="muted">You answered <span lang={language}>{given}</span></span>
           )}
         </div>
-        {!spelling && result && blank.audioId && <AudioButton key={blank.audioId} audioId={blank.audioId} />}
+        {!spelling && result && blank.audioId && (
+          <AudioButton
+            key={blank.audioId}
+            audioId={blank.audioId}
+            playAfter={sounds && result !== 'wrong' ? CORRECT_SOUND_LENGTH : 0}
+          />
+        )}
       </article>
       {result ? (
         <button key={index} type="button" className="reveal" autoFocus onClick={goOn}>
