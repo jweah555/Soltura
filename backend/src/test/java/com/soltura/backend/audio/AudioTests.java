@@ -154,7 +154,7 @@ class AudioTests extends ApiTestBase {
     void cutsStraySoundsAfterAWord() {
         ShortBuffer samples = ShortBuffer.allocate(48_000);
         samples.put(0, tone(5_000), 0, 10_000);
-        samples.put(30_000, tone(5_000), 0, 5_000);
+        samples.put(30_000, tone(5_000), 0, 8_000);
         assertEquals(10_000, Recorder.spokenLength(samples, "une maison"), 5_500);
         assertTrue(Recorder.spokenLength(samples, "Oui, une maison.") > 35_000);
 
@@ -164,6 +164,32 @@ class AudioTests extends ApiTestBase {
         assertTrue(Recorder.spokenLength(shortGap, "raft") < 16_000);
         assertTrue(Recorder.spokenLength(shortGap, "une maison") > 17_000);
         assertTrue(Recorder.spokenLength(samples, "ir a clase cuando no hay clase") > 35_000);
+    }
+
+    @Test
+    void dropsStraySoundsAfterSentencesAndShortensPauses() {
+        ShortBuffer samples = ShortBuffer.allocate(60_000);
+        samples.put(0, tone(5_000), 0, 10_000);
+        samples.put(20_000, tone(5_000), 0, 10_000);
+        samples.put(50_000, tone(5_000), 0, 2_000);
+        String text = "Je commence dès ce soir.";
+        int length = Recorder.spokenLength(samples, text);
+        assertEquals(30_000, length, 5_500);
+        assertTrue(Recorder.spokenLength(samples, "Oui, je commence dès ce soir.") > 50_000);
+
+        assertEquals(20, Recorder.longestPause(samples, length), 1);
+        int shorter = Recorder.shortenPauses(samples, length);
+        assertEquals(6, Recorder.longestPause(samples, shorter), 1);
+        assertEquals(length - 14 * 480, shorter, 1_000);
+    }
+
+    @Test
+    void triesOtherEndingsOnlyForPlainSentences() {
+        assertEquals(
+                List.of("Le vélo est à moi.", "Le vélo est à moi…", "Le vélo est à moi !"),
+                Recorder.inputs("Le vélo est à moi.", "Le vélo est à moi."));
+        assertEquals(1, Recorder.inputs("On va où demain ?", "On va où demain ?").size());
+        assertEquals(1, Recorder.inputs("Une maison.", "une maison").size());
     }
 
     private static ShortBuffer tone(int height) {
