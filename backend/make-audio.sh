@@ -1,6 +1,6 @@
 #!/bin/sh
 # Records the suggested cards that have no audio yet, using SPEECHIFY_API_KEY from backend/.env.
-# Needs ffmpeg. It is safe to stop and run again. To make only a few: ./make-audio.sh 10
+# Needs lame. It is safe to stop and run again. To make only a few: ./make-audio.sh 10
 set -e
 cd "$(dirname "$0")"
 ./mvnw -q package -DskipTests

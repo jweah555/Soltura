@@ -15,6 +15,9 @@ import { studyCounts } from '../studyCounts'
 import { LANGUAGE_NAMES, type Card, type Deck, type Language } from '../types'
 
 const SEARCH_DELAY_MS = 250
+// A new card is recorded within seconds, unless many others are waiting.
+const AUDIO_WAIT_MS = 30_000
+const AUDIO_CHECK_MS = 4_000
 
 export function DeckPage() {
   const deckId = Number(useParams().deckId)
@@ -153,11 +156,16 @@ function Cards({ deck }: { deck: Deck }) {
   const [page, setPage] = useState(0)
   const [typed, setTyped] = useState('')
   const [search, setSearch] = useState('')
+  const [awaitAudioUntil, setAwaitAudioUntil] = useState(0)
   const queryClient = useQueryClient()
   const cards = useQuery({
     queryKey: ['cards', deck.id, page, search],
     queryFn: () => api.cards(deck.id, page, search),
     placeholderData: keepPreviousData,
+    refetchInterval: (query) =>
+      Date.now() < awaitAudioUntil && query.state.data?.content.some((card) => !card.audioId)
+        ? AUDIO_CHECK_MS
+        : false,
   })
 
   useEffect(() => {
@@ -169,6 +177,7 @@ function Cards({ deck }: { deck: Deck }) {
   }, [typed])
 
   async function refresh() {
+    setAwaitAudioUntil(Date.now() + AUDIO_WAIT_MS)
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['cards', deck.id] }),
       queryClient.invalidateQueries({ queryKey: ['progress'] }),

@@ -7,6 +7,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.nio.ShortBuffer;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
@@ -52,15 +55,70 @@ class AudioTests extends ApiTestBase {
     }
 
     @Test
-    void playsOnlyForPeopleWhoLoggedIn() throws Exception {
+    void playsOnlyForPeopleWithSuchACard() throws Exception {
         int clip = addClip("FR", "mot de test");
-        send(HttpMethod.GET, "/api/audio/" + clip, newUserToken(), null)
+        String token = newUserToken();
+        int deck = newDeck(token, "FR");
+        send(HttpMethod.GET, "/api/audio/" + clip, token, null).andExpect(status().isNotFound());
+        addCard(token, deck, "mot de test (nm)");
+        send(HttpMethod.GET, "/api/audio/" + clip, token, null)
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "audio/mpeg"))
                 .andExpect(header().string("Cache-Control", containsString("immutable")))
                 .andExpect(content().bytes(MP3));
         send(HttpMethod.GET, "/api/audio/" + clip, "invalid", null).andExpect(status().isUnauthorized());
+        send(HttpMethod.GET, "/api/audio/" + clip, newUserToken(), null).andExpect(status().isNotFound());
         send(HttpMethod.GET, "/api/audio/0", newUserToken(), null).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void recordsNewCardsOnce() throws Exception {
+        jdbcClient.sql("delete from audio_requests").update();
+        addClip("ES", "ya grabada");
+        String token = newUserToken();
+        int spanish = newDeck(token, "ES");
+        int english = newDeck(token, "EN");
+        addCard(token, english, "an english card zz");
+        addCard(token, spanish, "ya grabada (adj)");
+        addCard(token, spanish, "123");
+        addCard(token, spanish, "a".repeat(501));
+        int renamed = addCard(token, spanish, "texto viejo zz");
+        send(HttpMethod.PUT, "/api/cards/" + renamed, token, "{\"front\": \"texto nuevo zz\", \"back\": \"x\"}");
+        send(HttpMethod.POST, "/api/decks/" + spanish + "/cards/import", token, """
+                {"cards": [{"front": "importada zz", "back": "a"}, {"front": "importada  zz (f)", "back": "b"},
+                    {"front": "silencio zz", "back": "c"}]}""").andExpect(status().isOk());
+
+        FakeRecorder recorder = new FakeRecorder();
+        new AudioRequests(jdbcClient, recorder, event -> { }).recordWaiting();
+
+        assertEquals(List.of("texto nuevo zz", "an english card zz", "importada zz", "silencio zz", "silencio zz", "silencio zz"),
+                recorder.asked.stream().sorted(Comparator.comparing(text -> !text.startsWith("texto"))).toList());
+        send(HttpMethod.GET, "/api/decks/" + spanish + "/cards?search=importada", token, null)
+                .andExpect(jsonPath("$.content[0].audioId").isNumber())
+                .andExpect(jsonPath("$.content[1].audioId").isNumber());
+    }
+
+    @Test
+    void stopsAtTheDailyLimitAndKeepsTheRest() throws Exception {
+        jdbcClient.sql("delete from audio_requests").update();
+        String token = newUserToken();
+        int deck = newDeck(token, "FR");
+        addCard(token, deck, "premier zz");
+        jdbcClient.sql("""
+                insert into audio_requests (user_id, language_code, spoken_text, recorded_at)
+                select user_id, 'FR', n || repeat('x', 1500), now() from decks, generate_series(1, 10) n
+                where deck_id = ?
+                """).param(deck).update();
+
+        FakeRecorder recorder = new FakeRecorder();
+        AudioRequests requests = new AudioRequests(jdbcClient, recorder, event -> { });
+        requests.recordWaiting();
+        assertEquals(List.of(), recorder.asked);
+
+        jdbcClient.sql("update audio_requests set recorded_at = now() - interval '25 hours' where recorded_at is not null")
+                .update();
+        requests.recordWaiting();
+        assertEquals(List.of("premier zz"), recorder.asked);
     }
 
     @Test
@@ -70,6 +128,7 @@ class AudioTests extends ApiTestBase {
         assertEquals("Revés, al revés.", Pronouncer.say("ES", "revés: al revés:"));
         assertEquals("Sin embargo.", Pronouncer.say("ES", "sin embargo embargo"));
         assertEquals("Najé.", Pronouncer.say("FR", "nager"));
+        assertEquals("Reed.", Pronouncer.say("EN", "read"));
         assertEquals("On peut parler français ?", Pronouncer.say("FR", "On peut parler français ?"));
     }
 
@@ -77,10 +136,18 @@ class AudioTests extends ApiTestBase {
     void makesQuietAndLoudRecordingsEquallyLoud() {
         ShortBuffer quiet = tone(1_000);
         ShortBuffer loud = tone(20_000);
-        assertTrue(MakeAudioRunner.evenOutVolume(quiet));
-        assertTrue(MakeAudioRunner.evenOutVolume(loud));
+        assertTrue(Recorder.evenOutVolume(quiet));
+        assertTrue(Recorder.evenOutVolume(loud));
         assertEquals(quiet.get(30), loud.get(30), 50);
-        assertFalse(MakeAudioRunner.evenOutVolume(ShortBuffer.allocate(10_000)));
+        assertFalse(Recorder.evenOutVolume(ShortBuffer.allocate(10_000)));
+    }
+
+    @Test
+    void noticesAMissingStart() {
+        ShortBuffer samples = ShortBuffer.allocate(12_000);
+        samples.put(2_000, tone(5_000), 0, 10_000);
+        assertFalse(Recorder.startsCutOff(samples));
+        assertTrue(Recorder.startsCutOff(tone(5_000)));
     }
 
     @Test
@@ -88,8 +155,8 @@ class AudioTests extends ApiTestBase {
         ShortBuffer samples = ShortBuffer.allocate(48_000);
         samples.put(0, tone(5_000), 0, 10_000);
         samples.put(30_000, tone(5_000), 0, 5_000);
-        assertEquals(10_000, MakeAudioRunner.spokenLength(samples, "une maison"), 5_500);
-        assertTrue(MakeAudioRunner.spokenLength(samples, "Oui, une maison.") > 35_000);
+        assertEquals(10_000, Recorder.spokenLength(samples, "une maison"), 5_500);
+        assertTrue(Recorder.spokenLength(samples, "Oui, une maison.") > 35_000);
     }
 
     private static ShortBuffer tone(int height) {
@@ -105,5 +172,36 @@ class AudioTests extends ApiTestBase {
                 insert into audio_clips (language_code, spoken_text, voice, mp3) values (?, ?, 'test', ?)
                 returning audio_clip_id
                 """).params(language, text, MP3).query(Integer.class).single();
+    }
+
+    private int newDeck(String token, String language) throws Exception {
+        send(HttpMethod.POST, "/api/languages", token, "{\"language\": \"" + language + "\", \"level\": \"A1\"}");
+        return idOf(send(HttpMethod.POST, "/api/decks", token,
+                "{\"name\": \"D\", \"language\": \"" + language + "\"}"));
+    }
+
+    private int addCard(String token, int deckId, String front) throws Exception {
+        return idOf(send(HttpMethod.POST, "/api/decks/" + deckId + "/cards", token,
+                "{\"front\": \"" + front + "\", \"back\": \"x\"}").andExpect(status().isCreated()));
+    }
+
+    /** Saves a recording without asking Speechify. Finds no sound in texts that start with "silencio". */
+    private class FakeRecorder extends Recorder {
+
+        private final List<String> asked = new ArrayList<>();
+
+        FakeRecorder() {
+            super(jdbcClient, "key");
+        }
+
+        @Override
+        boolean record(String language, String text) {
+            asked.add(text);
+            if (text.startsWith("silencio")) {
+                return false;
+            }
+            addClip(language, text);
+            return true;
+        }
     }
 }

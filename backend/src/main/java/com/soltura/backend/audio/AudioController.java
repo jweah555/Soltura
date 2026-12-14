@@ -1,5 +1,6 @@
 package com.soltura.backend.audio;
 
+import com.soltura.backend.auth.CurrentUserId;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,9 +25,17 @@ public class AudioController {
     }
 
     @GetMapping("/{clipId}")
-    public ResponseEntity<byte[]> play(@PathVariable Long clipId) {
-        byte[] mp3 = jdbcClient.sql("select mp3 from audio_clips where audio_clip_id = ?")
+    public ResponseEntity<byte[]> play(@CurrentUserId Long userId, @PathVariable Long clipId) {
+        // Recordings of cards people wrote can be private, so only those with such a card can listen.
+        byte[] mp3 = jdbcClient.sql("""
+                        select a.mp3 from audio_clips a
+                        where a.audio_clip_id = ? and exists (
+                            select 1 from cards c join decks d using (deck_id)
+                            where md5(spoken_text(c.front)) = md5(a.spoken_text) and d.user_id = ?
+                                and d.language_code = a.language_code)
+                        """)
                 .param(clipId)
+                .param(userId)
                 .query((row, index) -> row.getBytes(1))
                 .optional()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recording not found"));

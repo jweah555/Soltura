@@ -1,5 +1,6 @@
 package com.soltura.backend.card;
 
+import com.soltura.backend.audio.AudioRequests;
 import com.soltura.backend.deck.Deck;
 import com.soltura.backend.deck.DeckService;
 import jakarta.persistence.EntityManager;
@@ -22,11 +23,17 @@ public class CardService {
     private final CardRepository cardRepository;
     private final DeckService deckService;
     private final EntityManager entityManager;
+    private final AudioRequests audioRequests;
 
-    public CardService(CardRepository cardRepository, DeckService deckService, EntityManager entityManager) {
+    public CardService(
+            CardRepository cardRepository,
+            DeckService deckService,
+            EntityManager entityManager,
+            AudioRequests audioRequests) {
         this.cardRepository = cardRepository;
         this.deckService = deckService;
         this.entityManager = entityManager;
+        this.audioRequests = audioRequests;
     }
 
     @Transactional(readOnly = true)
@@ -50,7 +57,7 @@ public class CardService {
     public CardResponse create(Long userId, Long deckId, CardRequest request) {
         Deck deck = deckService.findOwned(userId, deckId);
         Card card = new Card(deck, request.front().strip(), request.back().strip());
-        return saved(card);
+        return saved(userId, card);
     }
 
     @Transactional
@@ -58,7 +65,7 @@ public class CardService {
         Card card = findOwned(userId, cardId);
         card.setFront(request.front().strip());
         card.setBack(request.back().strip());
-        return saved(card);
+        return saved(userId, card);
     }
 
     @Transactional
@@ -78,9 +85,12 @@ public class CardService {
         findOwned(userId, cardId).setFlaggedAt(flagged ? Instant.now() : null);
     }
 
-    private CardResponse saved(Card card) {
+    private CardResponse saved(Long userId, Card card) {
         cardRepository.saveAndFlush(card);
         entityManager.refresh(card);
+        if (card.getAudioId() == null) {
+            audioRequests.add(userId, card.getDeck().getLanguage(), List.of(card.getFront()));
+        }
         return CardResponse.from(card);
     }
 

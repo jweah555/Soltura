@@ -21,6 +21,16 @@ final class Pronouncer {
             Map.entry("ES:cooperación", "co-operación"),
             Map.entry("ES:mate", "máte"),
             Map.entry("ES:realmente", "reálmente"),
+            // Two pronunciations. These spellings only have the one the suggested decks mean.
+            Map.entry("EN:bow", "beau"),
+            Map.entry("EN:close", "cloze"),
+            Map.entry("EN:lead", "leed"),
+            Map.entry("EN:live", "liv"),
+            Map.entry("EN:read", "reed"),
+            Map.entry("EN:row", "roe"),
+            Map.entry("EN:sow", "sew"),
+            Map.entry("EN:use", "yooz"),
+            Map.entry("EN:wound", "woond"),
             // Dictionary entries that repeat a word.
             Map.entry("ES:al final final", "al final"),
             Map.entry("ES:de de", "de"),
@@ -30,15 +40,25 @@ final class Pronouncer {
             Map.entry("ES:y pico :pico", "y pico"));
 
     /** The voice that was checked by ear for the texts above. */
-    private static final Map<String, String> VOICES = Map.of(
-            "ES:cooperación", "gabi-agent",
-            "ES:mate", "fidel-agent",
-            "ES:realmente", "gabi-agent",
-            "FR:blaguer", "isabelle-agent",
-            "FR:changer", "isabelle-agent",
-            "FR:forger", "isabelle-agent",
-            "FR:nager", "isabelle-agent",
-            "FR:neiger", "isabelle-agent");
+    private static final Map<String, String> VOICES = Map.ofEntries(
+            Map.entry("EN:bow", "carly"),
+            Map.entry("EN:close", "carly"),
+            Map.entry("EN:lead", "carly"),
+            Map.entry("EN:live", "carly"),
+            Map.entry("EN:read", "carly"),
+            Map.entry("EN:row", "carly"),
+            Map.entry("EN:sow", "carly"),
+            Map.entry("EN:tear", "carly"),
+            Map.entry("EN:use", "dominic_32"),
+            Map.entry("EN:wound", "carly"),
+            Map.entry("ES:cooperación", "gabi-agent"),
+            Map.entry("ES:mate", "fidel-agent"),
+            Map.entry("ES:realmente", "gabi-agent"),
+            Map.entry("FR:blaguer", "isabelle-agent"),
+            Map.entry("FR:changer", "isabelle-agent"),
+            Map.entry("FR:forger", "isabelle-agent"),
+            Map.entry("FR:nager", "isabelle-agent"),
+            Map.entry("FR:neiger", "isabelle-agent"));
 
     private Pronouncer() {
     }

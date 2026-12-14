@@ -8,6 +8,7 @@ RUN ./mvnw -q -B package -DskipTests \
     && java -Djarmode=tools -jar target/backend-0.0.1-SNAPSHOT.jar extract --destination app --application-filename app.jar
 
 FROM eclipse-temurin:25-jre
+RUN apt-get update && apt-get install -y --no-install-recommends lame && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --create-home soltura
 WORKDIR /app
 COPY --from=build --chown=soltura /build/app ./

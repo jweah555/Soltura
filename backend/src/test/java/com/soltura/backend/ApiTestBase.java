@@ -18,7 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
-@SpringBootTest
+// No key, so tests never use the Speechify allowance.
+@SpringBootTest(properties = "SPEECHIFY_API_KEY=")
 @AutoConfigureMockMvc
 @Transactional
 public abstract class ApiTestBase {
