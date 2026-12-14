@@ -40,6 +40,8 @@ class Recorder {
     /** Longer than any silence inside a word or short phrase. */
     private static final int STRAY_SOUND_GAP = 15;
     private static final int SILENCE_AT_END = 10;
+    /** Words. */
+    private static final int LONGEST_PHRASE = 3;
     private static final int MAX_TRIES = 3;
 
     /** The free plan allows one request a second. */
@@ -164,11 +166,11 @@ class Recorder {
     }
 
     /**
-     * How many samples to keep. Drops the silence at the end and, for texts with no pause of their own, anything
-     * heard after a long silence, because the voice sometimes adds a stray sound there.
+     * How many samples to keep. Drops the silence at the end. After a word or short phrase, also drops anything heard
+     * after a long silence, because the voice sometimes adds a stray sound there. Sentences have pauses of their own.
      */
     static int spokenLength(ShortBuffer samples, String text) {
-        boolean hasPause = text.matches(".*[,;:.?!…/].*[\\p{L}].*");
+        boolean hasPause = text.matches(".*[,;:.?!…/].*[\\p{L}].*") || text.split(" ").length > LONGEST_PHRASE;
         int lastSpoken = -1;
         for (int window = 0; window < samples.limit() / WINDOW; window++) {
             double sum = 0;

@@ -157,6 +157,7 @@ class AudioTests extends ApiTestBase {
         samples.put(30_000, tone(5_000), 0, 5_000);
         assertEquals(10_000, Recorder.spokenLength(samples, "une maison"), 5_500);
         assertTrue(Recorder.spokenLength(samples, "Oui, une maison.") > 35_000);
+        assertTrue(Recorder.spokenLength(samples, "ir a clase cuando no hay clase") > 35_000);
     }
 
     private static ShortBuffer tone(int height) {
