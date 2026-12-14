@@ -1,0 +1,208 @@
+import { api } from './api'
+import { getSession } from './session'
+import { LANGUAGES, type Card, type Deck, type Language } from './types'
+
+export const ROUND_SIZE = 10
+const SAMPLE_SIZE = 50
+const MAX_SAMPLES = 4
+const MAX_MISSED = 200
+const CHOICES = 4
+
+export type Mode = 'choose' | 'type'
+export type Result = 'right' | 'accent' | 'wrong'
+
+export interface Blank {
+  cardId: number
+  language: Language
+  before: string
+  answer: string
+  after: string
+  hint: string
+  options: string[]
+  audioId?: number | null
+}
+
+type Sentence = Omit<Blank, 'options'>
+
+/** Very common words: poor blanks, and a way to tell which side of a card is in the deck's language. */
+const COMMON: Record<Language, Set<string>> = {
+  EN: words('a an the and or but of to in on at for with from by is are was were be been am i you he she it we they my your his her its our their this that these those do does did not have has had will would can could so if as me him them us what who how there'),
+  ES: words('un una unos unas el la los las y o pero de del a al en con por para sin es son era fue ser está están yo tú él ella usted nosotros ellos ellas mi tu su sus se me te le lo les nos que qué no sí muy más como cómo este esta eso esto hay he ha si'),
+  FR: words('un une des le la les et ou mais de du à au aux en dans avec pour par sans est sont était être suis es je tu il elle on nous vous ils elles mon ma mes ton ta tes son sa ses ce cette ces se me te lui leur que qui quoi ne pas plus très a ai as ont y si'),
+}
+
+function words(list: string) {
+  return new Set(list.split(' '))
+}
+
+/** A word without the punctuation around it. Splits l’homme into l and homme, but keeps week-end together. */
+const WORD = /[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*/gu
+const APOSTROPHE = /['’]/
+const DICTIONARY_ENTRY = /[[\]/;]/
+const SENTENCE_END = /[.!?…]["”»)\s]*$/
+
+const lower = (text: string) => text.normalize('NFC').toLocaleLowerCase()
+const withoutAccents = (text: string) => lower(text).normalize('NFD').replace(/\p{M}/gu, '')
+
+const sameWord = (a: string, b: string) => withoutAccents(a) === withoutAccents(b)
+
+const tokens = (text: string) =>
+  [...text.matchAll(WORD)].map((match) => ({ word: match[0], start: match.index, end: match.index + match[0].length }))
+
+function commonWords(text: string, language: Language) {
+  return tokens(text).filter(({ word }) => COMMON[language].has(lower(word))).length
+}
+
+/** Makes a blank from a card, or returns null if the card has no sentence to use. */
+function toSentence(card: Card, language: Language): Sentence | null {
+  const sentence = card.back.includes(' · ') ? fromExample(card, language) : fromWholeSentence(card, language)
+  // Words spelled the same in both languages would be given away by the hint.
+  return sentence && tokens(sentence.hint).some(({ word }) => sameWord(word, sentence.answer)) ? null : sentence
+}
+
+/** "arrive" with "llegar · They arrived at school." */
+function fromExample(card: Card, language: Language): Sentence | null {
+  const parts = card.back.split(' · ')
+  if (parts.length !== 2) return null
+  const [meaning, sentence] = parts.map((part) => part.trim())
+  if (!SENTENCE_END.test(sentence)) return null
+  const front = card.front.replace(/\([^)]*\)/g, ' ').trim()
+  const found = [...sentence.matchAll(formsOf(front, language))]
+  // A second copy would give the answer away.
+  if (found.length !== 1) return null
+  return cut(card, language, sentence, found[0].index, found[0].index + found[0][0].length, meaning)
+}
+
+function formsOf(front: string, language: Language) {
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const forms = [escape(front)]
+  if (language === 'EN' && /^[a-z]{3,}$/i.test(front)) {
+    forms.push(`${front}(?:s|es|ed|ing|er|est|ly)`)
+    if (front.endsWith('e')) forms.push(`${front.slice(0, -1)}(?:ed|ing|er|est)`)
+    if (front.endsWith('y')) forms.push(`${front.slice(0, -1)}(?:ies|ied|ier|iest|ily)`)
+    if (/[aeiou][bdglmnprt]$/.test(front)) forms.push(`${front}${front.at(-1)}(?:ed|ing|er|est)`)
+  }
+  return new RegExp(`(?<![\\p{L}\\p{M}])(?:${forms.join('|')})(?![\\p{L}\\p{M}])`, 'giu')
+}
+
+/** "Je veux être avec vous." with "I want to be with you." */
+function fromWholeSentence(card: Card, language: Language): Sentence | null {
+  // Some decks have the language being learned on the back.
+  const swap = commonWords(card.back, language) > commonWords(card.front, language)
+  const clean = (text: string) => text.replace(/^[\s•]+/, '').trim()
+  const sentence = clean(swap ? card.back : card.front)
+  const hint = clean(swap ? card.front : card.back)
+  const all = tokens(sentence)
+  const complete = SENTENCE_END.test(sentence)
+  if (all.length < (complete ? 3 : 5) || (!complete && DICTIONARY_ENTRY.test(sentence))) return null
+  const score = commonWords(sentence, language)
+  if (LANGUAGES.some((other) => commonWords(sentence, other) > score)) return null
+
+  const usable = all.filter(
+    ({ word, start, end }, index) =>
+      word.length > 1 &&
+      !APOSTROPHE.test(sentence[end] ?? '') &&
+      // Capitals in the middle of a sentence are mostly names.
+      (startsSentence(sentence, start) || word === lower(word)) &&
+      !all.some((other, position) => position !== index && lower(other.word) === lower(word)),
+  )
+  const best = [
+    usable.filter(({ word, start }) => word.length > 2 && !COMMON[language].has(lower(word)) && !startsSentence(sentence, start)),
+    usable.filter(({ word }) => word.length > 2 && !COMMON[language].has(lower(word))),
+    usable,
+  ].find((candidates) => candidates.length > 0)
+  if (!best) return null
+  const { start, end } = best[Math.floor(Math.random() * best.length)]
+  return cut(swap ? { ...card, audioId: null } : card, language, sentence, start, end, hint)
+}
+
+function startsSentence(sentence: string, start: number) {
+  return /(^|[.!?…])[^\p{L}]*$/u.test(sentence.slice(0, start))
+}
+
+function cut(card: Card, language: Language, sentence: string, start: number, end: number, hint: string): Sentence {
+  return {
+    cardId: card.id,
+    language,
+    before: sentence.slice(0, start),
+    answer: sentence.slice(start, end),
+    after: sentence.slice(end),
+    hint,
+    audioId: card.audioId,
+  }
+}
+
+export function shuffled<T>(items: T[]) {
+  const result = [...items]
+  for (let i = result.length - 1; i > 0; i--) {
+    const pick = Math.floor(Math.random() * (i + 1))
+    ;[result[i], result[pick]] = [result[pick], result[i]]
+  }
+  return result
+}
+
+/** The answer and three other words, as close in length as possible so the length doesn't give it away. */
+function optionsFor(sentence: Sentence, others: string[]) {
+  const answer = lower(sentence.answer)
+  const different = [...new Set(others.map(lower))].filter((word) => !sameWord(word, answer))
+  const distance = (word: string) => Math.max(0, Math.abs(word.length - answer.length) - 1)
+  const wrong = shuffled(different).sort((a, b) => distance(a) - distance(b)).slice(0, CHOICES - 1)
+  return shuffled([answer, ...wrong])
+}
+
+export function makeBlanks(cards: Card[], language: Language): Blank[] {
+  const sentences = cards.map((card) => toSentence(card, language)).filter((sentence) => sentence !== null)
+  const answers = sentences.map(({ answer }) => answer)
+  return sentences
+    .map((sentence) => ({ ...sentence, options: optionsFor(sentence, answers) }))
+    .filter(({ options }) => options.length === CHOICES)
+}
+
+/** Whether a deck has enough sentences to practice with, judging by some of its cards. */
+export async function hasBlanks(deck: Deck) {
+  return makeBlanks(await api.cardSample(deck.id, SAMPLE_SIZE), deck.language).length >= CHOICES
+}
+
+/** Random sentences from a deck. Asks again if many of the cards had no sentence. */
+export async function loadRound(deck: Deck): Promise<Blank[]> {
+  const cards = new Map<number, Card>()
+  let blanks: Blank[] = []
+  for (let sample = 0; sample < MAX_SAMPLES && blanks.length < ROUND_SIZE; sample++) {
+    const before = cards.size
+    for (const card of await api.cardSample(deck.id, SAMPLE_SIZE)) cards.set(card.id, card)
+    if (cards.size === before) break
+    blanks = makeBlanks([...cards.values()], deck.language)
+  }
+  return shuffled(blanks).slice(0, ROUND_SIZE)
+}
+
+export function check(typed: string, answer: string): Result {
+  const given = lower(typed.trim())
+  if (given === lower(answer)) return 'right'
+  return given !== '' && sameWord(given, answer) ? 'accent' : 'wrong'
+}
+
+const MODE_KEY = 'soltura.blanks.mode'
+
+export const savedMode = (): Mode => (localStorage.getItem(MODE_KEY) === 'type' ? 'type' : 'choose')
+
+export const saveMode = (mode: Mode) => localStorage.setItem(MODE_KEY, mode)
+
+// Kept on this device, separately for each account.
+const missedKey = () => `soltura.blanks.missed.${getSession()?.user.id}`
+
+export function missedBlanks(): Blank[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(missedKey()) ?? '[]')
+    return Array.isArray(saved) ? saved : []
+  } catch {
+    return []
+  }
+}
+
+/** Adds a missed word to the list, or takes it off once it is answered correctly. */
+export function recordResult(blank: Blank, result: Result) {
+  const others = missedBlanks().filter(({ cardId }) => cardId !== blank.cardId)
+  const next = result === 'wrong' ? [...others, blank].slice(-MAX_MISSED) : others
+  localStorage.setItem(missedKey(), JSON.stringify(next))
+}

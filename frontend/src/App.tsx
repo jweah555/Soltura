@@ -2,8 +2,10 @@ import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { FlashcardsLayout } from './components/FlashcardsLayout'
 import { Frame } from './components/Frame'
 import { Shell } from './components/Shell'
-import { BLANKS, READER, SENTENCES } from './features'
+import { READER, SENTENCES } from './features'
 import { AuthPage } from './pages/AuthPage'
+import { BlanksPage } from './pages/BlanksPage'
+import { BlanksRoundPage } from './pages/BlanksRoundPage'
 import { DeckPage } from './pages/DeckPage'
 import { DecksPage } from './pages/DecksPage'
 import { FlipChoicePage } from './pages/FlipChoicePage'
@@ -45,11 +47,13 @@ export default function App() {
           <Route path="/cards/decks/:deckId/import" element={<ImportPage />} />
           <Route path="/reader" element={<PlannedFeaturePage key="reader" feature={READER} />} />
           <Route path="/sentences" element={<PlannedFeaturePage key="sentences" feature={SENTENCES} />} />
-          <Route path="/blanks" element={<PlannedFeaturePage key="blanks" feature={BLANKS} />} />
+          <Route path="/blanks" element={<BlanksPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route path="/cards/decks/:deckId/flip/:amount" element={<FlipPage />} />
         <Route path="/cards/decks/:deckId/review" element={<ReviewPage />} />
+        <Route path="/blanks/missed" element={<BlanksRoundPage key="missed" />} />
+        <Route path="/blanks/:deckId" element={<BlanksRoundPage key="deck" />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
