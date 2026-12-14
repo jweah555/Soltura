@@ -17,6 +17,10 @@ final class Pronouncer {
             Map.entry("FR:forger", "forjé"),
             Map.entry("FR:nager", "najé"),
             Map.entry("FR:neiger", "neijé"),
+            // A swallowed "o", the stress on the wrong part, and a stray sound at the start.
+            Map.entry("ES:cooperación", "co-operación"),
+            Map.entry("ES:mate", "máte"),
+            Map.entry("ES:realmente", "reálmente"),
             // Dictionary entries that repeat a word.
             Map.entry("ES:al final final", "al final"),
             Map.entry("ES:de de", "de"),
@@ -25,8 +29,11 @@ final class Pronouncer {
             Map.entry("ES:sin embargo embargo", "sin embargo"),
             Map.entry("ES:y pico :pico", "y pico"));
 
-    /** Texts that only one voice says correctly. */
+    /** The voice that was checked by ear for the texts above. */
     private static final Map<String, String> VOICES = Map.of(
+            "ES:cooperación", "gabi-agent",
+            "ES:mate", "fidel-agent",
+            "ES:realmente", "gabi-agent",
             "FR:blaguer", "isabelle-agent",
             "FR:changer", "isabelle-agent",
             "FR:forger", "isabelle-agent",
