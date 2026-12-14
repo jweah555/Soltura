@@ -37,8 +37,9 @@ class Recorder {
     private static final double SPEECH_LEVEL = 0.1;
     private static final double HIGHEST_PEAK = 0.85;
     private static final int MIN_SAMPLES = SAMPLE_RATE / 5;
-    /** Longer than any silence inside a word or short phrase. */
-    private static final int STRAY_SOUND_GAP = 15;
+    /** Longer than any silence inside a word, and inside a short phrase. */
+    private static final int GAP_IN_WORD = 8;
+    private static final int GAP_IN_PHRASE = 15;
     private static final int SILENCE_AT_END = 10;
     /** Words. */
     private static final int LONGEST_PHRASE = 3;
@@ -171,6 +172,7 @@ class Recorder {
      */
     static int spokenLength(ShortBuffer samples, String text) {
         boolean hasPause = text.matches(".*[,;:.?!…/].*[\\p{L}].*") || text.split(" ").length > LONGEST_PHRASE;
+        int longestGap = text.contains(" ") ? GAP_IN_PHRASE : GAP_IN_WORD;
         int lastSpoken = -1;
         for (int window = 0; window < samples.limit() / WINDOW; window++) {
             double sum = 0;
@@ -179,7 +181,7 @@ class Recorder {
                 sum += sample * sample;
             }
             if (Math.sqrt(sum / WINDOW) > SPEECH_LEVEL / 20) {
-                if (!hasPause && lastSpoken >= 0 && window - lastSpoken > STRAY_SOUND_GAP) {
+                if (!hasPause && lastSpoken >= 0 && window - lastSpoken > longestGap) {
                     break;
                 }
                 lastSpoken = window;

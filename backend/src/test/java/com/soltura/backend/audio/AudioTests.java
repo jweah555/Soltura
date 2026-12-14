@@ -157,6 +157,12 @@ class AudioTests extends ApiTestBase {
         samples.put(30_000, tone(5_000), 0, 5_000);
         assertEquals(10_000, Recorder.spokenLength(samples, "une maison"), 5_500);
         assertTrue(Recorder.spokenLength(samples, "Oui, une maison.") > 35_000);
+
+        ShortBuffer shortGap = ShortBuffer.allocate(24_000);
+        shortGap.put(0, tone(5_000), 0, 10_000);
+        shortGap.put(15_000, tone(5_000), 0, 3_000);
+        assertTrue(Recorder.spokenLength(shortGap, "raft") < 16_000);
+        assertTrue(Recorder.spokenLength(shortGap, "une maison") > 17_000);
         assertTrue(Recorder.spokenLength(samples, "ir a clase cuando no hay clase") > 35_000);
     }
 

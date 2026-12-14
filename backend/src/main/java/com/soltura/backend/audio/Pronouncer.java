@@ -43,6 +43,7 @@ final class Pronouncer {
     private static final Map<String, String> VOICES = Map.ofEntries(
             Map.entry("EN:bow", "carly"),
             Map.entry("EN:close", "carly"),
+            Map.entry("EN:invalid", "carly"),
             Map.entry("EN:lead", "carly"),
             Map.entry("EN:live", "carly"),
             Map.entry("EN:read", "carly"),
