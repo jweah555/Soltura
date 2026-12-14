@@ -72,7 +72,7 @@ export function BlanksPage() {
       )}
       <section>
         <h2>Choose a deck</h2>
-        <p className="muted">Ten random sentences each time. This doesn’t change your flashcard schedule.</p>
+        <p className="muted">Practice ten sentences at a time. This doesn’t change your flashcard schedule.</p>
         <ul className="tiles">
           {ready.map(({ deck }) => (
             <li key={deck.id}>

@@ -1888,3 +1888,35 @@ kbd {
 .panel > .switch + .switch {
   margin-top: 1.25rem;
 }
+
+.level-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--mint);
+  border-radius: 50%;
+}
+
+.level-badge[data-level='A2'] {
+  background: var(--sky);
+}
+
+.level-badge[data-level='B1'] {
+  background: var(--lilac);
+}
+
+.level-badge[data-level='B2'] {
+  background: var(--peach);
+}
+
+.level-badge[data-level='C'] {
+  background: #ffb4a4;
+}
+
+.level-empty {
+  opacity: 0.6;
+}

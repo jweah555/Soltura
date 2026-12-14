@@ -4,6 +4,7 @@ import { Frame } from './components/Frame'
 import { Shell } from './components/Shell'
 import { READER, SENTENCES } from './features'
 import { AuthPage } from './pages/AuthPage'
+import { BlanksDeckPage } from './pages/BlanksDeckPage'
 import { BlanksPage } from './pages/BlanksPage'
 import { BlanksRoundPage } from './pages/BlanksRoundPage'
 import { DeckPage } from './pages/DeckPage'
@@ -48,12 +49,13 @@ export default function App() {
           <Route path="/reader" element={<PlannedFeaturePage key="reader" feature={READER} />} />
           <Route path="/sentences" element={<PlannedFeaturePage key="sentences" feature={SENTENCES} />} />
           <Route path="/blanks" element={<BlanksPage />} />
+          <Route path="/blanks/:deckId" element={<BlanksDeckPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route path="/cards/decks/:deckId/flip/:amount" element={<FlipPage />} />
         <Route path="/cards/decks/:deckId/review" element={<ReviewPage />} />
         <Route path="/blanks/missed" element={<BlanksRoundPage key="missed" />} />
-        <Route path="/blanks/:deckId" element={<BlanksRoundPage key="deck" />} />
+        <Route path="/blanks/:deckId/:order" element={<BlanksRoundPage key="deck" />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

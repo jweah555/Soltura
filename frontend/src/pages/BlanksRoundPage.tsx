@@ -1,11 +1,25 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
-import { check, loadRound, missedBlanks, recordResult, ROUND_SIZE, savedMode, shuffled, type Blank, type Result } from '../blanks'
+import { Link, Navigate, useParams } from 'react-router'
+import {
+  check,
+  levelRound,
+  loadRandomRound,
+  missedBlanks,
+  recordResult,
+  ROUND_SIZE,
+  savedMode,
+  savedPlace,
+  savePlace,
+  shuffled,
+  type Blank,
+  type Result,
+} from '../blanks'
 import { AudioButton } from '../components/AudioButton'
 import { ErrorMessage } from '../components/ErrorMessage'
-import { useDecks } from '../queries'
+import { SENTENCE_LEVELS, type SentenceLevel } from '../levels'
+import { blankLevelsQuery, useDecks } from '../queries'
 import { playCorrect, playRoundDone } from '../sounds'
 
 const RESULT_TEXT: Record<Result, string> = {
@@ -14,38 +28,74 @@ const RESULT_TEXT: Record<Result, string> = {
   wrong: 'Not quite',
 }
 
+interface RoundData {
+  blanks: Blank[]
+  /** Only when going through a level: how many sentences were done before this round, and how many there are. */
+  start?: number
+  total?: number
+}
+
+/** Missed words, random sentences from a deck, or the next sentences of one level. */
 export function BlanksRoundPage() {
-  const { deckId } = useParams()
+  const params = useParams()
+  const deckId = params.deckId === undefined ? undefined : Number(params.deckId)
+  const level = SENTENCE_LEVELS.find((name) => name.toLowerCase() === params.order)
+  const queryClient = useQueryClient()
   const [round, setRound] = useState(0)
   const decks = useDecks()
-  const deck = decks.data?.find(({ id }) => id === Number(deckId))
-  const blanks = useQuery({
-    queryKey: ['blanks-round', deckId ?? 'missed', round],
-    queryFn: () => (deck ? loadRound(deck) : shuffled(missedBlanks()).slice(0, ROUND_SIZE)),
+  const deck = decks.data?.find(({ id }) => id === deckId)
+
+  async function load(): Promise<RoundData> {
+    if (!deck) return { blanks: shuffled(missedBlanks()).slice(0, ROUND_SIZE) }
+    if (!level) return { blanks: await loadRandomRound(deck) }
+    const levels = await queryClient.fetchQuery(blankLevelsQuery(deck))
+    const total = levels[level].length
+    const place = savedPlace(deck.id, level)
+    const start = place < total ? place : 0
+    return { blanks: levelRound(levels, level, start), start, total }
+  }
+
+  const practice = useQuery({
+    queryKey: ['blanks-round', deckId ?? 'missed', level ?? 'random', round],
+    queryFn: load,
     enabled: deckId === undefined || deck !== undefined,
     // Keeps the same sentences for the whole round, even if the app refreshes its data.
     staleTime: 'static',
     gcTime: 0,
   })
+  const back = deckId === undefined ? '/blanks' : `/blanks/${deckId}`
 
-  if (blanks.data?.length) {
-    return <Round key={round} blanks={blanks.data} missedOnly={!deckId} onAgain={() => setRound(round + 1)} />
+  if (params.order !== undefined && !level && params.order !== 'random') return <Navigate to={back} replace />
+
+  if (practice.data?.blanks.length) {
+    return (
+      <Round
+        key={round}
+        {...practice.data}
+        back={back}
+        deckId={deckId}
+        level={level}
+        onAgain={() => setRound(round + 1)}
+      />
+    )
   }
 
-  const error = blanks.error ?? (deckId ? decks.error : null)
-  const nothing = blanks.data || (deckId && decks.data && !deck)
+  const error = practice.error ?? (deckId === undefined ? null : decks.error)
+  const nothing = practice.data || (deckId !== undefined && decks.data && !deck)
   return (
     <main className="review">
-      <header><StopLink /></header>
+      <header><StopLink to={back} /></header>
       {error ? (
         <div className="review-message">
-          <ErrorMessage error={error} onRetry={() => (blanks.error ? blanks.refetch() : decks.refetch())} />
+          <ErrorMessage error={error} onRetry={() => (practice.error ? practice.refetch() : decks.refetch())} />
         </div>
       ) : nothing ? (
         <div className="review-message">
-          <h1>{deckId ? 'No sentences here' : 'No missed words'}</h1>
+          <h1>{deckId === undefined ? 'No missed words' : 'No sentences here'}</h1>
           <p className="muted">
-            {deckId ? 'Choose a deck that has sentences on its cards.' : 'You have answered all of them correctly.'}
+            {deckId === undefined
+              ? 'You have answered all of them correctly.'
+              : 'Choose another level, or a deck that has sentences on its cards.'}
           </p>
           <Link to="/blanks" className="button primary">Choose a deck</Link>
         </div>
@@ -56,9 +106,9 @@ export function BlanksRoundPage() {
   )
 }
 
-function StopLink() {
+function StopLink({ to }: { to: string }) {
   return (
-    <Link to="/blanks" className="round" aria-label="Stop practicing">
+    <Link to={to} className="round" aria-label="Stop practicing">
       <X aria-hidden size={22} />
     </Link>
   )
@@ -70,13 +120,15 @@ interface Turn {
   secondTry: boolean
 }
 
-interface RoundProps {
-  blanks: Blank[]
-  missedOnly: boolean
+interface RoundProps extends RoundData {
+  back: string
+  deckId?: number
+  level?: SentenceLevel
   onAgain: () => void
 }
 
-function Round({ blanks, missedOnly, onAgain }: RoundProps) {
+function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: RoundProps) {
+  const missedOnly = deckId === undefined
   const [mode] = useState(savedMode)
   const [turns, setTurns] = useState<Turn[]>(() => blanks.map((blank) => ({ blank, secondTry: false })))
   const [results, setResults] = useState<Result[]>([])
@@ -94,6 +146,7 @@ function Round({ blanks, missedOnly, onAgain }: RoundProps) {
     if (next !== 'wrong') playCorrect()
     if (!turn.secondTry) {
       recordResult(turn.blank, next)
+      if (level && deckId !== undefined) savePlace(deckId, level, start + results.length + 1)
       if (next === 'wrong') {
         const again = { ...turn.blank, options: shuffled(turn.blank.options) }
         setTurns([...turns, { blank: again, secondTry: true }])
@@ -130,12 +183,21 @@ function Round({ blanks, missedOnly, onAgain }: RoundProps) {
     const wrong = turns.flatMap(({ blank, secondTry }, position) =>
       secondTry ? [{ ...blank, fixed: results[position] !== 'wrong' }] : [],
     )
-    const left = missedOnly ? missedBlanks().length : 0
+    const levelDone = level !== undefined && start + blanks.length >= total
+    const canGoOn = missedOnly ? missedBlanks().length > 0 : !levelDone
+    const next = missedOnly ? 'Practice missed words again' : level ? `Next ${level} sentences` : 'Ten more sentences'
     return (
       <main className="review">
-        <header><StopLink /></header>
+        <header><StopLink to={back} /></header>
         <div className="review-message">
           <h1>{blanks.length - wrong.length} of {blanks.length} right the first time</h1>
+          {level && (
+            <p className="muted">
+              {levelDone
+                ? `That was the last ${level} sentence in this deck.`
+                : `${(start + blanks.length).toLocaleString()} of ${total.toLocaleString()} ${level} sentences done`}
+            </p>
+          )}
           {wrong.length > 0 && (
             <>
               <p className="muted">Saved to your missed words:</p>
@@ -149,12 +211,10 @@ function Round({ blanks, missedOnly, onAgain }: RoundProps) {
               </ul>
             </>
           )}
-          {(!missedOnly || left > 0) && (
-            <button type="button" className="primary" autoFocus onClick={onAgain}>
-              {missedOnly ? 'Practice missed words again' : 'Ten more sentences'}
-            </button>
-          )}
-          <Link to="/blanks" className={missedOnly && left === 0 ? 'button primary' : 'button'}>Done</Link>
+          {canGoOn && <button type="button" className="primary" autoFocus onClick={onAgain}>{next}</button>}
+          <Link to={back} className={canGoOn ? 'button' : 'button primary'}>
+            {levelDone ? 'Choose another level' : 'Done'}
+          </Link>
         </div>
       </main>
     )
@@ -164,7 +224,7 @@ function Round({ blanks, missedOnly, onAgain }: RoundProps) {
   return (
     <main className="review">
       <header>
-        <StopLink />
+        <StopLink to={back} />
         <progress aria-label="Progress through the round" value={results.length} max={turns.length} />
         <span>{turn.secondTry ? 'Second try' : `${index + 1} of ${blanks.length}`}</span>
       </header>
