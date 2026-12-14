@@ -8,6 +8,7 @@ import { Flag } from '../components/Flag'
 import { FlaggedCards } from '../components/FlaggedCards'
 import { OfflineSettings } from '../components/OfflineSettings'
 import { SignupsSwitch } from '../components/SignupsSwitch'
+import { SoundsSwitch } from '../components/SoundsSwitch'
 import { disableOffline } from '../offline/actions'
 import { useOffline } from '../offline/store'
 import { useLanguages, useMe } from '../queries'
@@ -55,6 +56,7 @@ export function ProfilePage() {
       <section className="panel">
         <h2>Audio</h2>
         <AutoplaySwitch />
+        <SoundsSwitch />
       </section>
       <FlaggedCards />
       {me.data?.admin && (

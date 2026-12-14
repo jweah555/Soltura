@@ -88,11 +88,10 @@ export const BLANKS: Feature = {
   path: '/blanks',
   tagline: 'Find the missing word and learn it in a real sentence.',
   icon: TextCursorInput,
-  ready: false,
+  ready: true,
   parts: [
     { name: 'Multiple choice', description: 'Pick the missing word from a few options', icon: ListChecks },
     { name: 'Type it', description: 'Write the missing word yourself', icon: Keyboard },
-    { name: 'Common words first', description: 'Start with the words you’ll meet most often', icon: ChartNoAxesColumn },
     { name: 'Missed words', description: 'Practice the ones you got wrong', icon: RotateCcw },
   ],
 }

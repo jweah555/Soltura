@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { FeatureArt } from '../components/FeatureArt'
 import { WeekStrip } from '../components/WeekStrip'
-import { FEATURES } from '../features'
+import { FEATURES, type Feature } from '../features'
 import { useProgress } from '../queries'
 import { useSession } from '../session'
 import { studyCounts } from '../studyCounts'
@@ -12,6 +12,12 @@ export function HomePage() {
   const session = useSession()
   const progress = useProgress()
   const ready = progress.data && studyCounts(progress.data).ready
+
+  function status(feature: Feature) {
+    if (!feature.ready) return 'Coming soon'
+    if (feature.id !== 'flashcards') return 'Open'
+    return flashcardStatus()
+  }
 
   function flashcardStatus() {
     if (ready === undefined) return 'Open'
@@ -33,7 +39,7 @@ export function HomePage() {
                 <span>{feature.tagline}</span>
               </span>
               <span className="feature-status">
-                {feature.ready ? flashcardStatus() : 'Coming soon'}
+                {status(feature)}
                 <ArrowRight aria-hidden size={18} />
               </span>
             </Link>
