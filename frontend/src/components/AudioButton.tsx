@@ -4,20 +4,27 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { play, stop, useAutoplay } from '../audio'
 
+interface AudioButtonProps {
+  audioId: number
+  /** One of many on the page: loads when pressed, with no automatic play or keyboard shortcut. */
+  inList?: boolean
+}
+
 /** Plays the recording of a card. Use the recording's number as the key, so a new card starts fresh. */
-export function AudioButton({ audioId }: { audioId: number }) {
+export function AudioButton({ audioId, inList = false }: AudioButtonProps) {
   const autoplay = useAutoplay()
   const [failed, setFailed] = useState(false)
   const sound = useQuery({
     queryKey: ['audio', audioId],
     queryFn: () => api.audio(audioId),
     staleTime: Infinity,
+    enabled: !inList,
   })
 
   useEffect(() => {
     // Browsers refuse to play before the first tap on the page. The button still works then.
-    if (autoplay && sound.data) play(sound.data).catch(() => {})
-  }, [autoplay, sound.data])
+    if (autoplay && !inList && sound.data) play(sound.data).catch(() => {})
+  }, [autoplay, inList, sound.data])
 
   useEffect(() => stop, [])
 
@@ -33,6 +40,7 @@ export function AudioButton({ audioId }: { audioId: number }) {
   }
 
   useEffect(() => {
+    if (inList) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.key.toLowerCase() !== 'p') return
       void listen()
@@ -47,7 +55,7 @@ export function AudioButton({ audioId }: { audioId: number }) {
         type="button"
         className="play-audio"
         aria-label="Listen"
-        title="Listen (P)"
+        title={inList ? 'Listen' : 'Listen (P)'}
         onClick={(event) => {
           event.stopPropagation()
           void listen()

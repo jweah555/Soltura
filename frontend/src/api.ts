@@ -194,6 +194,9 @@ export const api = {
     request<ImportResult>('POST', `/api/decks/${deckId}/cards/import`, { cards }),
   updateCard: (cardId: number, input: CardInput) =>
     request<Card>('PUT', `/api/cards/${cardId}`, input),
+  flaggedCards: () => request<Card[]>('GET', '/api/cards/flagged'),
+  flagCard: (cardId: number) => request<void>('PUT', `/api/cards/${cardId}/flag`),
+  unflagCard: (cardId: number) => request<void>('DELETE', `/api/cards/${cardId}/flag`),
   deleteCard: (cardId: number) => request<void>('DELETE', `/api/cards/${cardId}`),
 
   reviewQueue: async (deckId: number, limit: number) =>

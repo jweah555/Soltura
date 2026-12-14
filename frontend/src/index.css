@@ -1302,10 +1302,15 @@ a.tile:hover {
   background: var(--lilac);
 }
 
-.edit-card {
+.card-tools {
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
+  display: flex;
+}
+
+.card-tools button,
+.flag-card {
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -1316,6 +1321,12 @@ a.tile:hover {
   background: none;
   border: 0;
   border-radius: 50%;
+}
+
+.card-tools .flag-card[aria-pressed='true'],
+.flag-card[aria-pressed='true'],
+.card-tools .flag-card[data-failed='true'] {
+  color: var(--danger);
 }
 
 .play-audio {

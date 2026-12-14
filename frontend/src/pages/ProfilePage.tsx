@@ -5,6 +5,7 @@ import { AutoplaySwitch } from '../components/AutoplaySwitch'
 import { BarColorPicker } from '../components/BarColorPicker'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
+import { FlaggedCards } from '../components/FlaggedCards'
 import { OfflineSettings } from '../components/OfflineSettings'
 import { SignupsSwitch } from '../components/SignupsSwitch'
 import { disableOffline } from '../offline/actions'
@@ -55,6 +56,7 @@ export function ProfilePage() {
         <h2>Audio</h2>
         <AutoplaySwitch />
       </section>
+      <FlaggedCards />
       {me.data?.admin && (
         <section className="panel">
           <h2>Admin</h2>

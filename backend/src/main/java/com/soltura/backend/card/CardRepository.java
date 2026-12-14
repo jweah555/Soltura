@@ -26,6 +26,8 @@ public interface CardRepository extends JpaRepository<Card, Long> {
     @Query("select c from Card c where c.deck.id = :deckId order by function('random')")
     List<Card> findRandom(Long deckId, Limit limit);
 
+    List<Card> findByDeckUserIdAndFlaggedAtNotNullOrderByFlaggedAt(Long userId);
+
     Optional<Card> findByIdAndDeckUserId(Long id, Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -63,6 +64,18 @@ public class CardService {
     @Transactional
     public void delete(Long userId, Long cardId) {
         cardRepository.delete(findOwned(userId, cardId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CardResponse> flagged(Long userId) {
+        return cardRepository.findByDeckUserIdAndFlaggedAtNotNullOrderByFlaggedAt(userId).stream()
+                .map(CardResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public void setFlagged(Long userId, Long cardId, boolean flagged) {
+        findOwned(userId, cardId).setFlaggedAt(flagged ? Instant.now() : null);
     }
 
     private CardResponse saved(Card card) {

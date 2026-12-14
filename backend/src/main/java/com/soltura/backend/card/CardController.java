@@ -76,6 +76,23 @@ public class CardController {
         return cardService.update(userId, cardId, request);
     }
 
+    @GetMapping("/cards/flagged")
+    public List<CardResponse> flagged(@CurrentUserId Long userId) {
+        return cardService.flagged(userId);
+    }
+
+    @PutMapping("/cards/{cardId}/flag")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void flag(@CurrentUserId Long userId, @PathVariable Long cardId) {
+        cardService.setFlagged(userId, cardId, true);
+    }
+
+    @DeleteMapping("/cards/{cardId}/flag")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unflag(@CurrentUserId Long userId, @PathVariable Long cardId) {
+        cardService.setFlagged(userId, cardId, false);
+    }
+
     @DeleteMapping("/cards/{cardId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@CurrentUserId Long userId, @PathVariable Long cardId) {

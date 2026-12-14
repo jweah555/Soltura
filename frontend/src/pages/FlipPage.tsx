@@ -5,6 +5,7 @@ import { Link, Navigate, useParams } from 'react-router'
 import { api } from '../api'
 import { AudioButton } from '../components/AudioButton'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { FlagButton } from '../components/FlagButton'
 import { SAMPLE_SIZES, savedPlace, savePlace } from '../flip'
 import { useDecks } from '../queries'
 import type { Card } from '../types'
@@ -133,6 +134,7 @@ function FlipSession({ deckId, index, total, card, error, onRetry, onGoTo, child
             aria-live="polite"
             onClick={() => setRevealed(!revealed)}
           >
+            <div className="card-tools"><FlagButton card={card} /></div>
             <p className="prompt" lang={language?.toLowerCase()}>{card.front}</p>
             {card.audioId && <AudioButton key={card.audioId} audioId={card.audioId} />}
             {revealed && <p className="answer">{card.back}</p>}

@@ -40,6 +40,9 @@ public class Card {
             """)
     private Long audioId;
 
+    @Column(name = "flagged_at")
+    private Instant flaggedAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -80,6 +83,14 @@ public class Card {
     /** The recording of the front, or null if there is none. Only up to date when the card was just loaded. */
     public Long getAudioId() {
         return audioId;
+    }
+
+    public Instant getFlaggedAt() {
+        return flaggedAt;
+    }
+
+    public void setFlaggedAt(Instant flaggedAt) {
+        this.flaggedAt = flaggedAt;
     }
 
     public Instant getCreatedAt() {

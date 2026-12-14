@@ -6,6 +6,7 @@ import { api, ApiError } from '../api'
 import { AudioButton } from '../components/AudioButton'
 import { CardForm } from '../components/CardForm'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { FlagButton } from '../components/FlagButton'
 import { formatInterval } from '../interval'
 import { useOffline } from '../offline/store'
 import { useDecks } from '../queries'
@@ -245,18 +246,20 @@ function ReviewCard({ card, language, editing, onEditing, onChanged, onDone }: R
   return (
     <>
       <article className="flashcard" aria-live="polite">
-        {language && !checkout && (
-          <button
-            type="button"
-            className="edit-card"
-            aria-label="Edit card"
-            title="Edit card"
-            disabled={isPending}
-            onClick={() => onEditing(true)}
-          >
-            <Pencil aria-hidden size={18} />
-          </button>
-        )}
+        <div className="card-tools">
+          {language && !checkout && (
+            <button
+              type="button"
+              aria-label="Edit card"
+              title="Edit card"
+              disabled={isPending}
+              onClick={() => onEditing(true)}
+            >
+              <Pencil aria-hidden size={18} />
+            </button>
+          )}
+          <FlagButton card={card} />
+        </div>
         <p className="prompt" lang={language?.toLowerCase()}>{card.front}</p>
         {card.audioId && <AudioButton key={card.audioId} audioId={card.audioId} />}
         {revealed && <p className="answer">{card.back}</p>}
