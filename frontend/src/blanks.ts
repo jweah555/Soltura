@@ -1,10 +1,13 @@
 import { api } from './api'
+import { difficulty, levelOf, loadRanks, SENTENCE_LEVELS, type SentenceLevel } from './levels'
 import { getSession } from './session'
 import { LANGUAGES, type Card, type Deck, type Language } from './types'
 
 export const ROUND_SIZE = 10
 const SAMPLE_SIZE = 50
 const MAX_SAMPLES = 4
+const PAGE_SIZE = 200
+const PAGES_AT_ONCE = 4
 const MAX_MISSED = 200
 const CHOICES = 4
 
@@ -53,6 +56,11 @@ function commonWords(text: string, language: Language) {
   return tokens(text).filter(({ word }) => COMMON[language].has(lower(word))).length
 }
 
+function looksForeign(text: string, language: Language) {
+  const score = commonWords(text, language)
+  return LANGUAGES.some((other) => commonWords(text, other) > score)
+}
+
 /** Makes a blank from a card, or returns null if the card has no sentence to use. */
 function toSentence(card: Card, language: Language): Sentence | null {
   const sentence = card.back.includes(' · ') ? fromExample(card, language) : fromWholeSentence(card, language)
@@ -88,15 +96,15 @@ function formsOf(front: string, language: Language) {
 /** "Je veux être avec vous." with "I want to be with you." */
 function fromWholeSentence(card: Card, language: Language): Sentence | null {
   // Some decks have the language being learned on the back.
-  const swap = commonWords(card.back, language) > commonWords(card.front, language)
+  const swap =
+    looksForeign(card.front, language) && commonWords(card.back, language) > commonWords(card.front, language)
   const clean = (text: string) => text.replace(/^[\s•]+/, '').trim()
   const sentence = clean(swap ? card.back : card.front)
   const hint = clean(swap ? card.front : card.back)
   const all = tokens(sentence)
   const complete = SENTENCE_END.test(sentence)
   if (all.length < (complete ? 3 : 5) || (!complete && DICTIONARY_ENTRY.test(sentence))) return null
-  const score = commonWords(sentence, language)
-  if (LANGUAGES.some((other) => commonWords(sentence, other) > score)) return null
+  if (looksForeign(sentence, language)) return null
 
   const usable = all.filter(
     ({ word, start, end }, index) =>
@@ -150,8 +158,11 @@ function optionsFor(sentence: Sentence, others: string[]) {
   return shuffled([answer, ...wrong])
 }
 
+const toSentences = (cards: Card[], language: Language) =>
+  cards.map((card) => toSentence(card, language)).filter((sentence) => sentence !== null)
+
 export function makeBlanks(cards: Card[], language: Language): Blank[] {
-  const sentences = cards.map((card) => toSentence(card, language)).filter((sentence) => sentence !== null)
+  const sentences = toSentences(cards, language)
   const answers = sentences.map(({ answer }) => answer)
   return sentences
     .map((sentence) => ({ ...sentence, options: optionsFor(sentence, answers) }))
@@ -164,7 +175,7 @@ export async function hasBlanks(deck: Deck) {
 }
 
 /** Random sentences from a deck. Asks again if many of the cards had no sentence. */
-export async function loadRound(deck: Deck): Promise<Blank[]> {
+export async function loadRandomRound(deck: Deck): Promise<Blank[]> {
   const cards = new Map<number, Card>()
   let blanks: Blank[] = []
   for (let sample = 0; sample < MAX_SAMPLES && blanks.length < ROUND_SIZE; sample++) {
@@ -175,6 +186,57 @@ export async function loadRound(deck: Deck): Promise<Blank[]> {
   }
   return shuffled(blanks).slice(0, ROUND_SIZE)
 }
+
+export type DeckLevels = Record<SentenceLevel, Sentence[]>
+
+async function loadAllCards(deckId: number) {
+  const first = await api.cardsInOrder(deckId, 0, PAGE_SIZE)
+  const cards = [...first.content]
+  for (let page = 1; page < first.page.totalPages; page += PAGES_AT_ONCE) {
+    const count = Math.min(PAGES_AT_ONCE, first.page.totalPages - page)
+    const pages = await Promise.all(
+      Array.from({ length: count }, (_, offset) => api.cardsInOrder(deckId, page + offset, PAGE_SIZE)),
+    )
+    cards.push(...pages.flatMap(({ content }) => content))
+  }
+  return cards
+}
+
+/** Every sentence in a deck by level, easiest first. */
+export async function loadLevels(deck: Deck): Promise<DeckLevels> {
+  const [cards, ranks] = await Promise.all([loadAllCards(deck.id), loadRanks(deck.language)])
+  const levels: DeckLevels = { A1: [], A2: [], B1: [], B2: [], C: [] }
+  const seen = new Set<string>()
+  const scored = toSentences(cards, deck.language).flatMap((sentence) => {
+    const text = sentence.before + sentence.answer + sentence.after
+    if (seen.has(text)) return []
+    seen.add(text)
+    return [{ sentence, score: difficulty(text, deck.language, ranks) }]
+  })
+  scored.sort((a, b) => a.score - b.score || a.sentence.cardId - b.sentence.cardId)
+  for (const { sentence, score } of scored) levels[levelOf(score)].push(sentence)
+  return levels
+}
+
+/** The next sentences of a level, with wrong answers from the same level when it has enough. */
+export function levelRound(levels: DeckLevels, level: SentenceLevel, start: number): Blank[] {
+  const sameLevel = levels[level]
+  const others = sameLevel.length >= SAMPLE_SIZE ? sameLevel : SENTENCE_LEVELS.flatMap((name) => levels[name])
+  const answers = shuffled(others).slice(0, SAMPLE_SIZE).map(({ answer }) => answer)
+  return sameLevel
+    .slice(start, start + ROUND_SIZE)
+    .map((sentence) => ({ ...sentence, options: optionsFor(sentence, answers) }))
+}
+
+// How many sentences of a level are done. Kept on this device, separately for each account.
+const placeKey = (deckId: number, level: SentenceLevel) =>
+  `soltura.blanks.place.${getSession()?.user.id}.${deckId}.${level}`
+
+export const savedPlace = (deckId: number, level: SentenceLevel) =>
+  Number(localStorage.getItem(placeKey(deckId, level))) || 0
+
+export const savePlace = (deckId: number, level: SentenceLevel, done: number) =>
+  localStorage.setItem(placeKey(deckId, level), String(done))
 
 export function check(typed: string, answer: string): Result {
   const given = lower(typed.trim())
