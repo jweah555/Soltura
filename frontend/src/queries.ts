@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { api } from './api'
 import { loadLevels } from './blanks'
 import { useConnection } from './connection'
@@ -49,3 +49,7 @@ export const blankLevelsQuery = (deck: Deck) => ({
   staleTime: 30 * 60 * 1000,
   gcTime: 30 * 60 * 1000,
 })
+
+/** A page can load a recording early with this, so that it plays without a wait. */
+export const audioQuery = (audioId: number) =>
+  queryOptions({ queryKey: ['audio', audioId], queryFn: () => api.audio(audioId), staleTime: Infinity })

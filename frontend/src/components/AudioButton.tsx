@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Volume2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api } from '../api'
 import { play, stop, useAutoplay } from '../audio'
+import { audioQuery } from '../queries'
 
 interface AudioButtonProps {
   audioId: number
@@ -10,23 +10,27 @@ interface AudioButtonProps {
   inList?: boolean
   /** The main thing on the page, for when the answer is what you hear. */
   large?: boolean
+  /** Plays by itself this many milliseconds after it appears, even when automatic audio is off in the settings. */
+  playAfter?: number
 }
 
 /** Plays the recording of a card. Use the recording's number as the key, so a new card starts fresh. */
-export function AudioButton({ audioId, inList = false, large = false }: AudioButtonProps) {
+export function AudioButton({ audioId, inList = false, large = false, playAfter }: AudioButtonProps) {
   const autoplay = useAutoplay()
   const [failed, setFailed] = useState(false)
-  const sound = useQuery({
-    queryKey: ['audio', audioId],
-    queryFn: () => api.audio(audioId),
-    staleTime: Infinity,
-    enabled: !inList,
-  })
+  const sound = useQuery({ ...audioQuery(audioId), enabled: !inList })
+  const delay = playAfter ?? (autoplay && !inList ? 0 : undefined)
 
   useEffect(() => {
+    const data = sound.data
+    if (delay === undefined || !data) return
     // Browsers refuse to play before the first tap on the page. The button still works then.
-    if (autoplay && !inList && sound.data) play(sound.data).catch(() => {})
-  }, [autoplay, inList, sound.data])
+    const start = () => void play(data).catch(() => {})
+    // Without a timer, the sound still counts as part of the tap that brought up this button.
+    if (delay === 0) return start()
+    const timer = setTimeout(start, delay)
+    return () => clearTimeout(timer)
+  }, [delay, sound.data])
 
   useEffect(() => stop, [])
 

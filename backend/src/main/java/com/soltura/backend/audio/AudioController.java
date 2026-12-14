@@ -31,8 +31,9 @@ public class AudioController {
                         select a.mp3 from audio_clips a
                         where a.audio_clip_id = ? and exists (
                             select 1 from cards c join decks d using (deck_id)
-                            where md5(spoken_text(c.front)) = md5(a.spoken_text) and d.user_id = ?
-                                and d.language_code = a.language_code)
+                            where d.user_id = ? and d.language_code = a.language_code
+                                and (md5(spoken_text(c.front)) = md5(a.spoken_text)
+                                    or md5(example_sentence(c.back)) = md5(a.spoken_text)))
                         """)
                 .param(clipId)
                 .param(userId)

@@ -15,7 +15,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Started by make-audio.sh. Records the suggested cards that have no audio yet. Each recording is saved as soon as it
+ * Started by make-audio.sh. Records the suggested cards that have no audio yet, and their example sentences. Each recording is saved as soon as it
  * is made, so it can be stopped and started again.
  */
 @Component
@@ -86,7 +86,7 @@ class MakeAudioRunner implements ApplicationRunner {
         return jdbcClient.sql("""
                         select language_code, text
                         from (
-                            select d.language_code, spoken_text(c.front) as text, min(d.size) as deck_size
+                            select d.language_code, spoken.text, min(d.size) as deck_size
                             from suggested_cards c
                             join (
                                 select suggested_deck_id, language_code, count(*) as size
@@ -94,6 +94,7 @@ class MakeAudioRunner implements ApplicationRunner {
                                 join suggested_cards using (suggested_deck_id)
                                 group by suggested_deck_id
                             ) d using (suggested_deck_id)
+                            cross join lateral (values (spoken_text(c.front)), (example_sentence(c.back))) spoken (text)
                             group by 1, 2
                         ) texts
                         where text ~ '[[:alpha:]]' and not exists (

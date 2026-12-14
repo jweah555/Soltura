@@ -40,6 +40,12 @@ public class Card {
             """)
     private Long audioId;
 
+    @Formula("""
+            (select a.audio_clip_id from audio_clips a join decks d on d.language_code = a.language_code
+            where d.deck_id = deck_id and a.spoken_text = example_sentence(back))
+            """)
+    private Long sentenceAudioId;
+
     @Column(name = "flagged_at")
     private Instant flaggedAt;
 
@@ -83,6 +89,11 @@ public class Card {
     /** The recording of the front, or null if there is none. Only up to date when the card was just loaded. */
     public Long getAudioId() {
         return audioId;
+    }
+
+    /** The recording of the example sentence on the back, or null if there is none. */
+    public Long getSentenceAudioId() {
+        return sentenceAudioId;
     }
 
     public Instant getFlaggedAt() {
