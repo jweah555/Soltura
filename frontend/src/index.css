@@ -113,6 +113,7 @@ label {
 }
 
 input,
+textarea,
 select,
 button,
 .button {
@@ -124,6 +125,7 @@ button,
 }
 
 input,
+textarea,
 select {
   width: 100%;
   min-width: 0;
@@ -1792,6 +1794,7 @@ kbd {
 }
 
 .blanks-modes {
+  margin-top: 1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -1844,6 +1847,11 @@ kbd {
   color: var(--danger);
 }
 
+.play-audio.large {
+  width: 6rem;
+  height: 6rem;
+}
+
 .blank-options,
 .blank-form {
   display: grid;
@@ -1857,10 +1865,15 @@ kbd {
   overflow-wrap: anywhere;
 }
 
-.blank-form input {
+.blank-form :is(input, textarea) {
   grid-column: 1 / -1;
   min-height: 3.5rem;
   font-size: 1.125rem;
+}
+
+.blank-form textarea {
+  padding-block: 0.875rem;
+  resize: none;
 }
 
 .blank-form .rating {

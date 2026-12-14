@@ -20,6 +20,7 @@ import { ProfilePage } from './pages/ProfilePage'
 import { ProgressPage } from './pages/ProgressPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { ReviewPage } from './pages/ReviewPage'
+import { SpellingPage } from './pages/SpellingPage'
 import { StudyPage } from './pages/StudyPage'
 import { SuggestedDecksPage } from './pages/SuggestedDecksPage'
 import { useSession } from './session'
@@ -50,12 +51,15 @@ export default function App() {
           <Route path="/sentences" element={<PlannedFeaturePage key="sentences" feature={SENTENCES} />} />
           <Route path="/blanks" element={<BlanksPage />} />
           <Route path="/blanks/:deckId" element={<BlanksDeckPage />} />
+          <Route path="/blanks/spelling/:spelling" element={<SpellingPage />} />
+          <Route path="/blanks/spelling/:spelling/:deckId" element={<BlanksDeckPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route path="/cards/decks/:deckId/flip/:amount" element={<FlipPage />} />
         <Route path="/cards/decks/:deckId/review" element={<ReviewPage />} />
         <Route path="/blanks/missed" element={<BlanksRoundPage key="missed" />} />
         <Route path="/blanks/:deckId/:order" element={<BlanksRoundPage key="deck" />} />
+        <Route path="/blanks/spelling/:spelling/:deckId/:order" element={<BlanksRoundPage key="spelling" />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

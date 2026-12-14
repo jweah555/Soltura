@@ -1,12 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import {
   check,
+  ITEM_NAMES,
   levelRound,
   loadRandomRound,
   missedBlanks,
+  practicePath,
+  PRACTICES,
   recordResult,
   ROUND_SIZE,
   savedMode,
@@ -14,6 +17,7 @@ import {
   savePlace,
   shuffled,
   type Blank,
+  type Practice,
   type Result,
 } from '../blanks'
 import { AudioButton } from '../components/AudioButton'
@@ -30,15 +34,16 @@ const RESULT_TEXT: Record<Result, string> = {
 
 interface RoundData {
   blanks: Blank[]
-  /** Only when going through a level: how many sentences were done before this round, and how many there are. */
+  /** Only when going through a level: how many were done before this round, and how many there are. */
   start?: number
   total?: number
 }
 
-/** Missed words, random sentences from a deck, or the next sentences of one level. */
+/** Missed words, a random mix from a deck, or the next part of one level. */
 export function BlanksRoundPage() {
   const params = useParams()
   const deckId = params.deckId === undefined ? undefined : Number(params.deckId)
+  const practice = PRACTICES.find((name) => name === (params.spelling ?? 'blank'))
   const level = SENTENCE_LEVELS.find((name) => name.toLowerCase() === params.order)
   const queryClient = useQueryClient()
   const [round, setRound] = useState(0)
@@ -47,60 +52,64 @@ export function BlanksRoundPage() {
 
   async function load(): Promise<RoundData> {
     if (!deck) return { blanks: shuffled(missedBlanks()).slice(0, ROUND_SIZE) }
-    if (!level) return { blanks: await loadRandomRound(deck) }
-    const levels = await queryClient.fetchQuery(blankLevelsQuery(deck))
+    if (!practice) return { blanks: [] }
+    if (!level) return { blanks: await loadRandomRound(deck, practice) }
+    const levels = (await queryClient.fetchQuery(blankLevelsQuery(deck)))[practice]
     const total = levels[level].length
-    const place = savedPlace(deck.id, level)
+    const place = savedPlace(deck.id, practice, level)
     const start = place < total ? place : 0
     return { blanks: levelRound(levels, level, start), start, total }
   }
 
-  const practice = useQuery({
-    queryKey: ['blanks-round', deckId ?? 'missed', level ?? 'random', round],
+  const loaded = useQuery({
+    queryKey: ['blanks-round', deckId ?? 'missed', practice, level ?? 'random', round],
     queryFn: load,
     enabled: deckId === undefined || deck !== undefined,
     // Keeps the same sentences for the whole round, even if the app refreshes its data.
     staleTime: 'static',
     gcTime: 0,
   })
-  const back = deckId === undefined ? '/blanks' : `/blanks/${deckId}`
+  if (!practice) return <Navigate to="/blanks" replace />
+  const back = deckId === undefined ? '/blanks' : `${practicePath(practice)}/${deckId}`
+  const { many } = ITEM_NAMES[practice]
 
   if (params.order !== undefined && !level && params.order !== 'random') return <Navigate to={back} replace />
 
-  if (practice.data?.blanks.length) {
+  if (loaded.data?.blanks.length) {
     return (
       <Round
         key={round}
-        {...practice.data}
+        {...loaded.data}
         back={back}
         deckId={deckId}
+        practice={practice}
         level={level}
         onAgain={() => setRound(round + 1)}
       />
     )
   }
 
-  const error = practice.error ?? (deckId === undefined ? null : decks.error)
-  const nothing = practice.data || (deckId !== undefined && decks.data && !deck)
+  const error = loaded.error ?? (deckId === undefined ? null : decks.error)
+  const nothing = loaded.data || (deckId !== undefined && decks.data && !deck)
   return (
     <main className="review">
       <header><StopLink to={back} /></header>
       {error ? (
         <div className="review-message">
-          <ErrorMessage error={error} onRetry={() => (practice.error ? practice.refetch() : decks.refetch())} />
+          <ErrorMessage error={error} onRetry={() => (loaded.error ? loaded.refetch() : decks.refetch())} />
         </div>
       ) : nothing ? (
         <div className="review-message">
-          <h1>{deckId === undefined ? 'No missed words' : 'No sentences here'}</h1>
+          <h1>{deckId === undefined ? 'No missed words' : `No ${many} here`}</h1>
           <p className="muted">
             {deckId === undefined
               ? 'You have answered all of them correctly.'
-              : 'Choose another level, or a deck that has sentences on its cards.'}
+              : `Choose another level, or a deck that has ${many} on its cards.`}
           </p>
-          <Link to="/blanks" className="button primary">Choose a deck</Link>
+          <Link to={practicePath(practice)} className="button primary">Choose a deck</Link>
         </div>
       ) : (
-        <p className="review-loading">Loading sentences…</p>
+        <p className="review-loading">Loading {deckId === undefined ? 'missed words' : many}…</p>
       )}
     </main>
   )
@@ -123,17 +132,20 @@ interface Turn {
 interface RoundProps extends RoundData {
   back: string
   deckId?: number
+  practice: Practice
   level?: SentenceLevel
   onAgain: () => void
 }
 
-function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: RoundProps) {
+function Round({ blanks, start = 0, total = 0, back, deckId, practice, level, onAgain }: RoundProps) {
   const missedOnly = deckId === undefined
   const [mode] = useState(savedMode)
   const [turns, setTurns] = useState<Turn[]>(() => blanks.map((blank) => ({ blank, secondTry: false })))
   const [results, setResults] = useState<Result[]>([])
   const [given, setGiven] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
+  const [showMeaning, setShowMeaning] = useState(false)
+  const { one, many } = ITEM_NAMES[practice]
   // The current sentence already has a result while its answer is showing.
   const index = given === null ? results.length : results.length - 1
   const turn = turns[index] as Turn | undefined
@@ -142,11 +154,11 @@ function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: R
 
   function answer(text: string) {
     if (!turn || given !== null) return
-    const next = check(text, turn.blank.answer)
+    const next = check(text, turn.blank)
     if (next !== 'wrong') playCorrect()
     if (!turn.secondTry) {
       recordResult(turn.blank, next)
-      if (level && deckId !== undefined) savePlace(deckId, level, start + results.length + 1)
+      if (level && deckId !== undefined) savePlace(deckId, practice, level, start + results.length + 1)
       if (next === 'wrong') {
         const again = { ...turn.blank, options: shuffled(turn.blank.options) }
         setTurns([...turns, { blank: again, secondTry: true }])
@@ -160,6 +172,7 @@ function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: R
     if (results.length === turns.length) playRoundDone()
     setGiven(null)
     setTyped('')
+    setShowMeaning(false)
   }
 
   function submit(event: FormEvent) {
@@ -168,7 +181,7 @@ function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: R
   }
 
   useEffect(() => {
-    if (mode !== 'choose' || given !== null || !blank) return
+    if (mode !== 'choose' || given !== null || !blank || blank.spelling) return
     const { options } = blank
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
@@ -185,7 +198,7 @@ function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: R
     )
     const levelDone = level !== undefined && start + blanks.length >= total
     const canGoOn = missedOnly ? missedBlanks().length > 0 : !levelDone
-    const next = missedOnly ? 'Practice missed words again' : level ? `Next ${level} sentences` : 'Ten more sentences'
+    const next = missedOnly ? 'Practice missed words again' : level ? `Next ${level} ${many}` : `Ten more ${many}`
     return (
       <main className="review">
         <header><StopLink to={back} /></header>
@@ -194,16 +207,16 @@ function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: R
           {level && (
             <p className="muted">
               {levelDone
-                ? `That was the last ${level} sentence in this deck.`
-                : `${(start + blanks.length).toLocaleString()} of ${total.toLocaleString()} ${level} sentences done`}
+                ? `That was the last ${level} ${one} in this deck.`
+                : `${(start + blanks.length).toLocaleString()} of ${total.toLocaleString()} ${level} ${many} done`}
             </p>
           )}
           {wrong.length > 0 && (
             <>
               <p className="muted">Saved to your missed words:</p>
               <ul className="blanks-missed">
-                {wrong.map(({ cardId, answer, hint, language, fixed }) => (
-                  <li key={cardId}>
+                {wrong.map(({ cardId, answer, hint, language, spelling, fixed }) => (
+                  <li key={`${cardId}${spelling}`}>
                     <strong lang={language.toLowerCase()}>{answer}</strong> <span className="muted">{hint}</span>
                     {fixed && <small className="muted">Right on the second try</small>}
                   </li>
@@ -220,7 +233,18 @@ function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: R
     )
   }
 
+  const { spelling } = blank
   const language = blank.language.toLowerCase()
+  const field = {
+    lang: language,
+    autoFocus: true,
+    autoCapitalize: 'none',
+    autoComplete: 'off',
+    autoCorrect: 'off',
+    spellCheck: false,
+    value: typed,
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setTyped(event.target.value),
+  }
   return (
     <main className="review">
       <header>
@@ -229,14 +253,25 @@ function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: R
         <span>{turn.secondTry ? 'Second try' : `${index + 1} of ${blanks.length}`}</span>
       </header>
       <article className="flashcard">
-        <p className="blank-sentence" lang={language}>
-          {blank.before}
-          <span className="blank" data-result={result}>
-            {result ? blank.answer : <span className="visually-hidden">blank</span>}
-          </span>
-          {blank.after}
-        </p>
-        <p className="answer" lang={language === 'en' ? undefined : 'en'}>{blank.hint}</p>
+        {spelling && blank.audioId && <AudioButton key={index} audioId={blank.audioId} large />}
+        {spelling && !result ? (
+          <p>Listen and write the {spelling === 'word' ? 'word' : 'whole phrase'}.</p>
+        ) : (
+          <p className="blank-sentence" lang={language}>
+            {blank.before}
+            <span className="blank" data-result={result}>
+              {result ? blank.answer : <span className="visually-hidden">blank</span>}
+            </span>
+            {blank.after}
+          </p>
+        )}
+        {spelling && !result && !showMeaning ? (
+          <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setShowMeaning(true)}>
+            Show meaning
+          </button>
+        ) : (
+          <p className="answer" lang={language === 'en' ? undefined : 'en'}>{blank.hint}</p>
+        )}
         <div className="blank-result" role="status">
           {result && <strong data-result={result}>{given ? RESULT_TEXT[result] : 'Here’s the answer'}</strong>}
           {result === 'wrong' && !turn.secondTry && (
@@ -246,13 +281,13 @@ function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: R
             <span className="muted">You answered <span lang={language}>{given}</span></span>
           )}
         </div>
-        {result && blank.audioId && <AudioButton key={blank.audioId} audioId={blank.audioId} />}
+        {!spelling && result && blank.audioId && <AudioButton key={blank.audioId} audioId={blank.audioId} />}
       </article>
       {result ? (
         <button key={index} type="button" className="reveal" autoFocus onClick={goOn}>
-          {results.length === turns.length ? 'See results' : 'Next sentence'}
+          {results.length === turns.length ? 'See results' : `Next ${missedOnly && spelling ? spelling : one}`}
         </button>
-      ) : mode === 'choose' ? (
+      ) : mode === 'choose' && !spelling ? (
         <div className="blank-options">
           {blank.options.map((option, position) => (
             <button key={option} type="button" className="rating" lang={language} onClick={() => answer(option)}>
@@ -262,19 +297,28 @@ function Round({ blanks, start = 0, total = 0, back, deckId, level, onAgain }: R
         </div>
       ) : (
         <form className="blank-form" onSubmit={submit}>
-          <input
-            key={blank.cardId}
-            aria-label="Missing word"
-            placeholder="Type the missing word"
-            lang={language}
-            autoFocus
-            autoCapitalize="none"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-          />
+          {spelling === 'phrase' ? (
+            <textarea
+              key={index}
+              {...field}
+              aria-label="What you hear"
+              placeholder="Type the whole phrase"
+              rows={2}
+              enterKeyHint="done"
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                event.preventDefault()
+                event.currentTarget.form?.requestSubmit()
+              }}
+            />
+          ) : (
+            <input
+              key={index}
+              {...field}
+              aria-label={spelling ? 'What you hear' : 'Missing word'}
+              placeholder={spelling ? 'Type the word you hear' : 'Type the missing word'}
+            />
+          )}
           <button type="button" className="rating" onClick={() => answer('')}>Show answer</button>
           <button type="submit" className="reveal" disabled={!typed.trim()}>Check</button>
         </form>

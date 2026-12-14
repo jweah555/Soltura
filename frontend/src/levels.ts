@@ -16,7 +16,7 @@ const LISTS: Record<Language, () => Promise<{ default: string }>> = {
   FR: () => import('./frequency/fr.txt?raw'),
 }
 
-interface Ranks {
+export interface Ranks {
   words: Map<string, number>
   stems: Map<string, number>
   unknown: number
