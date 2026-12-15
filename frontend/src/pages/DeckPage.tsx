@@ -128,7 +128,7 @@ function StudyPanel({ deckId }: { deckId: number }) {
       <div className="study">
         <p>
           {limitReached
-            ? 'You’ve started all your new cards for today. You can raise the limit in Profile.'
+            ? 'You’ve started all of this deck’s new cards for today. You can raise the limit in Profile.'
             : 'Nothing to study right now.'}
         </p>
         {flipLink}
