@@ -3,7 +3,8 @@ import { api } from './api'
 import { loadLevels } from './blanks'
 import { useConnection } from './connection'
 import { useOffline } from './offline/store'
-import type { Deck, OfflineCheckout } from './types'
+import { loadStories } from './reader/stories'
+import type { Deck, Language, OfflineCheckout } from './types'
 
 export const useDecks = () => useQuery({ queryKey: ['decks'], queryFn: api.decks })
 
@@ -53,3 +54,9 @@ export const blankLevelsQuery = (deck: Deck) => ({
 /** A page can load a recording early with this, so that it plays without a wait. */
 export const audioQuery = (audioId: number) =>
   queryOptions({ queryKey: ['audio', audioId], queryFn: () => api.audio(audioId), staleTime: Infinity })
+
+export const useStories = (language: Language) =>
+  useQuery({ queryKey: ['stories', language], queryFn: () => loadStories(language), staleTime: Infinity })
+
+export const useReaderWords = (language: Language) =>
+  useQuery({ queryKey: ['reader-words', language], queryFn: () => api.readerWords(language), refetchOnMount: 'always' })

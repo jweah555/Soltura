@@ -36,12 +36,24 @@ interface Review {
 
 export function ReviewPage() {
   const deckId = Number(useParams().deckId)
+  const decks = useDecks()
+  const language = decks.data?.find((deck) => deck.id === deckId)?.language
+  return <ReviewSession deckId={deckId} language={language} back={`/cards/decks/${deckId}`} backLabel="Back to deck" />
+}
+
+interface ReviewSessionProps {
+  deckId: number
+  language?: Language
+  back: string
+  backLabel: string
+}
+
+export function ReviewSession({ deckId, language, back, backLabel }: ReviewSessionProps) {
   const queryClient = useQueryClient()
   const [batch, setBatch] = useState<Batch | null>(null)
   const [history, setHistory] = useState<Review[]>([])
   const [loading, setLoading] = useState(false)
   const [editing, setEditing] = useState(false)
-  const decks = useDecks()
   const queue = useQuery({
     queryKey: ['review-queue', deckId],
     queryFn: () => api.reviewQueue(deckId, BATCH_SIZE),
@@ -106,8 +118,6 @@ export function ReviewPage() {
     void queryClient.invalidateQueries({ queryKey: ['cards', deckId] })
   }
 
-  const deckPath = `/cards/decks/${deckId}`
-  const deck = decks.data?.find((candidate) => candidate.id === deckId)
   const card = upcoming[0]
   const busy = loading || queue.isFetching || undo.isPending
   const comingBack = learning.filter((review) => review.fetchedAt === fetchedAt).length
@@ -143,7 +153,7 @@ export function ReviewPage() {
         <ReviewCard
           key={`${fetchedAt}-${card.id}-${card.reps}`}
           card={card}
-          language={deck?.language}
+          language={language}
           editing={editing}
           onEditing={setEditing}
           onChanged={changeCard}
@@ -157,7 +167,7 @@ export function ReviewPage() {
         <p className="muted">
           {nextDue ? `Your next card from this session is due ${formatDue(nextDue)}.` : 'Nothing is due in this deck right now.'}
         </p>
-        <Link to={deckPath} className="button primary">Back to deck</Link>
+        <Link to={back} className="button primary">{backLabel}</Link>
         <button type="button" className="quiet" onClick={() => loadMore()}>Check for due cards</button>
       </div>
     )
@@ -166,7 +176,7 @@ export function ReviewPage() {
   return (
     <main className="review">
       <header>
-        <Link to={deckPath} className="round" aria-label="Stop studying">
+        <Link to={back} className="round" aria-label="Stop studying">
           <X aria-hidden size={22} />
         </Link>
         <progress
