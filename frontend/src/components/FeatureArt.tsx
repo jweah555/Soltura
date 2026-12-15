@@ -44,6 +44,18 @@ export function FeatureArt({ feature }: { feature: Feature['id'] }) {
           <text x="134" y="108" textAnchor="middle" fontSize="18" fontWeight="700" fill="#fff" transform="rotate(-5 134 102)">veux</text>
         </>
       )}
+      {feature === 'grammar' && (
+        <>
+          <rect x="30" y="16" width="140" height="84" rx="14" fill="#1d4a42" />
+          <text x="66" y="54" textAnchor="middle" fontSize="20" fontWeight="700" fill="#fff">ser</text>
+          <text x="132" y="54" textAnchor="middle" fontSize="20" fontWeight="700" fill="#fff">estar</text>
+          <path d="M50 68h32" stroke="#f3cfa2" strokeWidth="6" strokeLinecap="round" />
+          <path d="M112 68h40" stroke="#abe9b4" strokeWidth="6" strokeLinecap="round" />
+          <path d="M97 34v44" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 8" />
+          <circle cx="100" cy="100" r="22" fill="#fff" />
+          <path d="M94 89v22l17-11z" fill="#14231f" />
+        </>
+      )}
     </svg>
   )
 }
