@@ -16,6 +16,7 @@ export interface DeckCounts {
   cardCount: number
   newCount: number
   dueCount: number
+  newCardsLeftToday: number
 }
 
 export interface DailyReviews {
@@ -25,7 +26,6 @@ export interface DailyReviews {
 
 export interface Progress {
   streakDays: number
-  newCardsLeftToday: number
   week: DailyReviews[]
   decks: DeckCounts[]
 }

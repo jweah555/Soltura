@@ -13,7 +13,11 @@ public interface CardProgressRepository extends JpaRepository<CardProgress, Long
 
     Optional<CardProgress> findByUserIdAndCardId(Long userId, Long cardId);
 
-    long countByUserIdAndStartedAtGreaterThanEqual(Long userId, Instant startedAt);
+    @Query("""
+            select count(p) from CardProgress p
+            where p.user.id = :userId and p.card.deck.id = :deckId and p.startedAt >= :since
+            """)
+    long countStarted(Long userId, Long deckId, Instant since);
 
     @Query("""
             select p from CardProgress p join fetch p.card c
@@ -56,11 +60,12 @@ public interface CardProgressRepository extends JpaRepository<CardProgress, Long
                 c.deck.id,
                 count(c),
                 count(c) - count(p),
-                count(case when (p.dueAt <= :now or (p.state <> REVIEW and p.dueAt <= :soon)) then 1 end))
+                count(case when (p.dueAt <= :now or (p.state <> REVIEW and p.dueAt <= :soon)) then 1 end),
+                greatest(:perDay - count(case when p.startedAt >= :startOfDay then 1 end), 0L))
             from Card c
             left join CardProgress p on p.card = c and p.user.id = :userId
             where c.deck.user.id = :userId
             group by c.deck.id
             """)
-    List<DeckCounts> countByDeck(Long userId, Instant now, Instant soon);
+    List<DeckCounts> countByDeck(Long userId, Instant now, Instant soon, long perDay, Instant startOfDay);
 }

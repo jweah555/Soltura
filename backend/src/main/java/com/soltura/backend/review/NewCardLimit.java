@@ -19,10 +19,16 @@ public class NewCardLimit {
         this.cardProgressRepository = cardProgressRepository;
     }
 
-    public int remaining(Long userId, ZoneId zone, Instant now) {
-        int perDay = userRepository.findById(userId).map(User::getNewCardsPerDay).orElse(0);
-        Instant startOfDay = LocalDate.ofInstant(now, zone).atStartOfDay(zone).toInstant();
-        long startedToday = cardProgressRepository.countByUserIdAndStartedAtGreaterThanEqual(userId, startOfDay);
-        return (int) Math.max(0, perDay - startedToday);
+    public int remaining(Long userId, Long deckId, ZoneId zone, Instant now) {
+        long startedToday = cardProgressRepository.countStarted(userId, deckId, startOfDay(zone, now));
+        return (int) Math.max(0, perDay(userId) - startedToday);
+    }
+
+    public int perDay(Long userId) {
+        return userRepository.findById(userId).map(User::getNewCardsPerDay).orElse(0);
+    }
+
+    public static Instant startOfDay(ZoneId zone, Instant now) {
+        return LocalDate.ofInstant(now, zone).atStartOfDay(zone).toInstant();
     }
 }

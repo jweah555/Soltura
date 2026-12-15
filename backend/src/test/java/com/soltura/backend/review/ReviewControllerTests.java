@@ -142,7 +142,7 @@ class ReviewControllerTests extends ApiTestBase {
                 .andExpect(jsonPath("$.cards[0].reps").value(0));
         send(GET, "/api/progress", token, null)
                 .andExpect(jsonPath("$.streakDays").value(0))
-                .andExpect(jsonPath("$.newCardsLeftToday").value(20));
+                .andExpect(jsonPath("$.decks[0].newCardsLeftToday").value(20));
         review(token, cardId, "GOOD").andExpect(status().isOk());
     }
 
@@ -194,7 +194,7 @@ class ReviewControllerTests extends ApiTestBase {
                 .andExpect(jsonPath("$.cards.length()").value(2));
         review(token, first, "GOOD").andExpect(status().isOk());
         queue(token, deckId).andExpect(jsonPath("$.newCount").value(1));
-        send(GET, "/api/progress", token, null).andExpect(jsonPath("$.newCardsLeftToday").value(1));
+        send(GET, "/api/progress", token, null).andExpect(jsonPath("$.decks[0].newCardsLeftToday").value(1));
 
         send(PUT, "/api/users/me", token, "{\"newCardsPerDay\": 1}").andExpect(status().isOk());
         makeDue(first);
@@ -205,6 +205,28 @@ class ReviewControllerTests extends ApiTestBase {
 
         jdbcTemplate.update("update card_progress set started_at = now() - interval '2 days' where card_id = ?", first);
         queue(token, deckId).andExpect(jsonPath("$.newCount").value(1));
+    }
+
+    @Test
+    void limitsNewCardsInEachDeckSeparately() throws Exception {
+        String token = newUserToken();
+        int studied = createDeck(token);
+        int first = createCard(token, studied);
+        createCard(token, studied);
+        int untouched = createDeck(token);
+        createCard(token, untouched);
+        createCard(token, untouched);
+        send(PUT, "/api/users/me", token, "{\"newCardsPerDay\": 1}").andExpect(status().isOk());
+
+        review(token, first, "GOOD").andExpect(status().isOk());
+
+        queue(token, studied).andExpect(jsonPath("$.newCount").value(0));
+        queue(token, untouched)
+                .andExpect(jsonPath("$.newCount").value(1))
+                .andExpect(jsonPath("$.cards.length()").value(1));
+        send(GET, "/api/progress", token, null)
+                .andExpect(jsonPath("$.decks[?(@.deckId == " + studied + ")].newCardsLeftToday").value(0))
+                .andExpect(jsonPath("$.decks[?(@.deckId == " + untouched + ")].newCardsLeftToday").value(1));
     }
 
     @Test

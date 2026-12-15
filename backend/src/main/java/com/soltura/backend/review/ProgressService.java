@@ -43,9 +43,13 @@ public class ProgressService {
                 .toList();
         return new ProgressResponse(
                 streak(reviewsByDay, today),
-                newCardLimit.remaining(userId, zoneId, now),
                 week,
-                cardProgressRepository.countByDeck(userId, now, now.plus(CardProgress.LEARN_AHEAD)));
+                cardProgressRepository.countByDeck(
+                        userId,
+                        now,
+                        now.plus(CardProgress.LEARN_AHEAD),
+                        newCardLimit.perDay(userId),
+                        NewCardLimit.startOfDay(zoneId, now)));
     }
 
     static int streak(Map<LocalDate, Long> reviewsByDay, LocalDate today) {
