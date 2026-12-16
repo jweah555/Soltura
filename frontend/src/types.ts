@@ -76,6 +76,27 @@ export interface Card {
   sentenceAudioId?: number | null
 }
 
+/** What gets saved from a story: a word and what it means in this sentence. */
+export interface ReaderWordInput {
+  word: string
+  meaning: string
+  sentence: string
+  story: string
+}
+
+export interface ReaderWord extends ReaderWordInput {
+  id: number
+  status: 'LEARNING' | 'KNOWN'
+  cardId: number | null
+  audioId: number | null
+}
+
+export interface ReaderWords {
+  /** The deck to practice from. Null until the first word is saved. */
+  deckId: number | null
+  words: ReaderWord[]
+}
+
 export interface OfflineCard {
   id: number
   front: string

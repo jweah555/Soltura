@@ -20,7 +20,7 @@ public class DeckService {
     }
 
     public List<DeckResponse> list(Long userId) {
-        return deckRepository.findByUserIdOrderById(userId).stream()
+        return deckRepository.findByUserIdAndReaderFalseOrderById(userId).stream()
                 .map(DeckResponse::from)
                 .toList();
     }

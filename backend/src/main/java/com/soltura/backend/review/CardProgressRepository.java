@@ -64,7 +64,7 @@ public interface CardProgressRepository extends JpaRepository<CardProgress, Long
                 greatest(:perDay - count(case when p.startedAt >= :startOfDay then 1 end), 0L))
             from Card c
             left join CardProgress p on p.card = c and p.user.id = :userId
-            where c.deck.user.id = :userId
+            where c.deck.user.id = :userId and c.deck.reader = false
             group by c.deck.id
             """)
     List<DeckCounts> countByDeck(Long userId, Instant now, Instant soon, long perDay, Instant startOfDay);

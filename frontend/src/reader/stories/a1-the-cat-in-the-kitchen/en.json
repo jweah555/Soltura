@@ -1,0 +1,140 @@
+{
+ "Anna lives in a small house.": [
+  0.02,
+  1.32
+ ],
+ "She lives alone.": [
+  1.96,
+  2.86
+ ],
+ "Every morning, she drinks coffee in the kitchen.": [
+  3.5,
+  4.13,
+  4.81,
+  5.54
+ ],
+ "Today, there is a cat in the kitchen.": [
+  6.18,
+  7.34,
+  8
+ ],
+ "The cat is black.": [
+  8.64,
+  9.52
+ ],
+ "It has green eyes.": [
+  10.16,
+  11.14
+ ],
+ "It is on the table!": [
+  11.78,
+  12.74
+ ],
+ "\"Hello,\" says Anna.": [
+  13.38,
+  14.82
+ ],
+ "\"Who are you?\"": [
+  15.46,
+  16.12
+ ],
+ "The cat looks at her.": [
+  16.76,
+  17.72
+ ],
+ "It does not move.": [
+  18.34,
+  19.18
+ ],
+ "Anna opens the door.": [
+  19.82,
+  20.82
+ ],
+ "\"Goodbye, cat!\"": [
+  21.46,
+  22.22
+ ],
+ "The cat does not go.": [
+  22.86,
+  23.9
+ ],
+ "It looks at the milk.": [
+  24.54,
+  25.46
+ ],
+ "\"Are you hungry?\" asks Anna.": [
+  26.1,
+  27.8
+ ],
+ "She gives the cat some milk.": [
+  28.44,
+  29.72
+ ],
+ "The cat drinks all of it.": [
+  30.36,
+  30.94,
+  31.44
+ ],
+ "Now it is happy.": [
+  32.08,
+  32.88
+ ],
+ "A boy comes to the door.": [
+  33.52,
+  34.52
+ ],
+ "\"Good morning,\" he says.": [
+  35.16,
+  35.8,
+  36.36
+ ],
+ "\"I am looking for my cat.": [
+  37,
+  37.6,
+  38.12
+ ],
+ "She is black.\"": [
+  38.74,
+  39.52
+ ],
+ "\"She is here,\" says Anna.": [
+  40.16,
+  40.86,
+  41.48
+ ],
+ "\"She likes my milk!\"": [
+  42.12,
+  43.06
+ ],
+ "The boy laughs.": [
+  43.7,
+  44.52
+ ],
+ "\"Thank you!": [
+  45.16,
+  45.74
+ ],
+ "Her name is Luna.\"": [
+  46.38,
+  47.26
+ ],
+ "The next morning, Anna goes into the kitchen.": [
+  47.9,
+  48.61,
+  49.08,
+  49.88
+ ],
+ "Luna is on the table again.": [
+  50.52,
+  50.86,
+  51.7
+ ],
+ "Anna smiles.": [
+  52.34,
+  53.3
+ ],
+ "Now she has a friend.": [
+  53.94,
+  54.9
+ ]
+}

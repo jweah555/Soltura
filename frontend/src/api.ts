@@ -29,6 +29,9 @@ import type {
   Progress,
   QueuedCard,
   Rating,
+  ReaderWord,
+  ReaderWordInput,
+  ReaderWords,
   ReviewQueue,
   ReviewResult,
   SuggestedDeck,
@@ -209,6 +212,14 @@ export const api = {
       : request<ReviewResult>('POST', `/api/cards/${card.id}/reviews`, { rating, reps: card.reps, durationMs }),
   undoReview: async (reviewId: number) =>
     (await studyingOffline()) ? undoOffline(reviewId) : request<void>('DELETE', `/api/reviews/${reviewId}`),
+
+  readerWords: (language: Language) => request<ReaderWords>('GET', `/api/reader/${language}/words`),
+  learnReaderWord: (language: Language, word: ReaderWordInput) =>
+    request<ReaderWord>('POST', `/api/reader/${language}/words`, word),
+  addKnownReaderWords: (language: Language, words: ReaderWordInput[]) =>
+    request<void>('POST', `/api/reader/${language}/words/known`, { words }),
+  markReaderWordKnown: (wordId: number) => request<void>('POST', `/api/reader/words/${wordId}/known`),
+  removeReaderWord: (wordId: number) => request<void>('DELETE', `/api/reader/words/${wordId}`),
 
   offlineCards: (deckId: number) => request<OfflineCard[]>('GET', `/api/offline/decks/${deckId}/cards`),
   currentCheckout: async () => (await request<OfflineCheckout | undefined>('GET', '/api/offline/checkout')) ?? null,

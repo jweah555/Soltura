@@ -7,6 +7,7 @@ import { ErrorMessage } from '../components/ErrorMessage'
 import { Flag } from '../components/Flag'
 import { FlaggedCards } from '../components/FlaggedCards'
 import { OfflineSettings } from '../components/OfflineSettings'
+import { SaveOnTapSwitch } from '../components/SaveOnTapSwitch'
 import { SignupsSwitch } from '../components/SignupsSwitch'
 import { SoundsSwitch } from '../components/SoundsSwitch'
 import { disableOffline } from '../offline/actions'
@@ -57,6 +58,10 @@ export function ProfilePage() {
         <h2>Audio</h2>
         <AutoplaySwitch />
         <SoundsSwitch />
+      </section>
+      <section className="panel">
+        <h2>Reader</h2>
+        <SaveOnTapSwitch />
       </section>
       <FlaggedCards />
       {me.data?.admin && (

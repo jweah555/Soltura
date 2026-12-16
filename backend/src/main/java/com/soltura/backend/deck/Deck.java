@@ -37,6 +37,10 @@ public class Deck {
     @Column(nullable = false, length = 100)
     private String name;
 
+    /** Holds the words saved in the Reader, and only shows there. */
+    @Column(nullable = false, updatable = false)
+    private boolean reader;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

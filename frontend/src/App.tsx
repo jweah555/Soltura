@@ -2,7 +2,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { FlashcardsLayout } from './components/FlashcardsLayout'
 import { Frame } from './components/Frame'
 import { Shell } from './components/Shell'
-import { READER, SENTENCES } from './features'
+import { SENTENCES } from './features'
 import { AuthPage } from './pages/AuthPage'
 import { BlanksDeckPage } from './pages/BlanksDeckPage'
 import { BlanksPage } from './pages/BlanksPage'
@@ -20,9 +20,13 @@ import { ImportPage } from './pages/ImportPage'
 import { PlannedFeaturePage } from './pages/PlannedFeaturePage'
 import { ProfilePage } from './pages/ProfilePage'
 import { ProgressPage } from './pages/ProgressPage'
+import { ReaderPage } from './pages/ReaderPage'
+import { ReaderPracticePage } from './pages/ReaderPracticePage'
+import { ReaderWordsPage } from './pages/ReaderWordsPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { SpellingPage } from './pages/SpellingPage'
+import { StoryPage } from './pages/StoryPage'
 import { StudyPage } from './pages/StudyPage'
 import { SuggestedDecksPage } from './pages/SuggestedDecksPage'
 import { useSession } from './session'
@@ -49,7 +53,9 @@ export default function App() {
           <Route path="/cards/decks/:deckId" element={<DeckPage />} />
           <Route path="/cards/decks/:deckId/flip" element={<FlipChoicePage />} />
           <Route path="/cards/decks/:deckId/import" element={<ImportPage />} />
-          <Route path="/reader" element={<PlannedFeaturePage key="reader" feature={READER} />} />
+          <Route path="/reader" element={<ReaderPage />} />
+          <Route path="/reader/stories/:language/:story" element={<StoryPage />} />
+          <Route path="/reader/words/:language" element={<ReaderWordsPage />} />
           <Route path="/sentences" element={<PlannedFeaturePage key="sentences" feature={SENTENCES} />} />
           <Route path="/blanks" element={<BlanksPage />} />
           <Route path="/blanks/:deckId" element={<BlanksDeckPage />} />
@@ -61,6 +67,7 @@ export default function App() {
         </Route>
         <Route path="/cards/decks/:deckId/flip/:amount" element={<FlipPage />} />
         <Route path="/cards/decks/:deckId/review" element={<ReviewPage />} />
+        <Route path="/reader/words/:language/practice" element={<ReaderPracticePage />} />
         <Route path="/blanks/missed" element={<BlanksRoundPage key="missed" />} />
         <Route path="/blanks/:deckId/:order" element={<BlanksRoundPage key="deck" />} />
         <Route path="/blanks/spelling/:spelling/:deckId/:order" element={<BlanksRoundPage key="spelling" />} />

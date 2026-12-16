@@ -59,7 +59,7 @@ export const READER: Feature = {
   path: '/reader',
   tagline: 'Read real texts and tap any word you don’t know.',
   icon: BookOpen,
-  ready: false,
+  ready: true,
   parts: [
     { name: 'Library', description: 'Every text you are reading, with your place saved', icon: Library },
     { name: 'Import a text', description: 'Paste an article or story to read it here', icon: FileText },

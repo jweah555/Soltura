@@ -1939,6 +1939,286 @@ kbd {
   opacity: 0.6;
 }
 
+.story {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 42rem;
+}
+
+.story-paragraph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  align-items: start;
+}
+
+.story-paragraph > :not(.paragraph-audio) {
+  grid-column: 1;
+}
+
+.story-paragraph > p:first-child {
+  font-size: 1.1875rem;
+  line-height: 1.9;
+}
+
+.story-paragraph summary {
+  display: inline-block;
+  padding-block: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.translation {
+  padding: 0.5rem 1rem 0.75rem;
+  color: var(--muted);
+  background: var(--surface);
+  border-radius: 0.875rem;
+}
+
+.translation p {
+  line-height: 1.9;
+}
+
+.translation .switch {
+  width: fit-content;
+  min-height: 2.25rem;
+  column-gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.translation .switch input {
+  grid-row: 1;
+  width: 2.375rem;
+  height: 1.375rem;
+}
+
+.translation .switch input::before {
+  width: 1rem;
+  height: 1rem;
+}
+
+.translation .switch input:checked::before {
+  transform: translateX(1rem);
+}
+
+.word {
+  display: inline;
+  min-height: 0;
+  padding: 0 0.125em;
+  margin-inline: -0.125em;
+  font: inherit;
+  /* As tall as the color behind a phrase. */
+  line-height: 1.75;
+  text-align: inherit;
+  white-space: normal;
+  background: none;
+  border: 0;
+  border-radius: 0.3em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.word[data-status='NEW'] {
+  text-decoration: underline dotted var(--control);
+  text-underline-offset: 0.3em;
+}
+
+.word[data-status='LEARNING'] {
+  background: light-dark(#fce8cd, #57432a);
+}
+
+.phrase {
+  /* A line can only end at a space, so that punctuation stays with its word. */
+  white-space: nowrap;
+  padding-block: 0.25em;
+  border-radius: 0.3em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.phrase .space {
+  white-space: normal;
+}
+
+/* The shadow widens the color without moving the text. */
+.phrase[data-reading] {
+  background: light-dark(#cbe7f5, #1f4c61);
+  box-shadow: -0.125em 0 light-dark(#cbe7f5, #1f4c61), 0.125em 0 light-dark(#cbe7f5, #1f4c61);
+}
+
+/* Saved words get their own color back when the phrase has been read. */
+.phrase[data-reading] .word {
+  background: none;
+}
+
+/* The story and its translation share colors while the translation is open. None is blue, the color of what is being read. */
+[data-color='0'] {
+  --match: light-dark(#fdf07c, #5c5212);
+}
+
+[data-color='1'] {
+  --match: light-dark(#f6b3d1, #6d2f4d);
+}
+
+[data-color='2'] {
+  --match: light-dark(#b5e6a6, #2f5a2a);
+}
+
+[data-color='3'] {
+  --match: light-dark(#f7c587, #6e4517);
+}
+
+[data-color='4'] {
+  --match: light-dark(#ccbcfb, #493a7c);
+}
+
+[data-color='5'] {
+  --match: light-dark(#d3d6da, #4a5155);
+}
+
+[data-color='6'] {
+  --match: light-dark(#9eebdd, #12594f);
+}
+
+[data-color='7'] {
+  --match: light-dark(#f5aba0, #73342b);
+}
+
+[data-color='8'] {
+  --match: light-dark(#def08a, #4c5a14);
+}
+
+[data-color='9'] {
+  --match: light-dark(#e2cba8, #5c4930);
+}
+
+[data-color='10'] {
+  --match: light-dark(#eab2f2, #653070);
+}
+
+[data-color='11'] {
+  --match: light-dark(#c8f5d4, #2c5f4c);
+}
+
+.story[data-colors] .story-paragraph:has(details[open]) .match[data-color] {
+  padding-block: 0.25em;
+  color: var(--text);
+  background: var(--match);
+  border-radius: 0.25em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.story[data-colors] .story-paragraph:has(details[open]) .match[data-color][data-from-previous] {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.story[data-colors] .story-paragraph:has(details[open]) .match[data-color][data-to-next] {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* Saved words are underlined instead, so that their orange isn't taken for a match. */
+.story[data-colors] .story-paragraph:has(details[open]) .word[data-status='LEARNING'] {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.25em;
+  background: none;
+}
+
+.story[data-colors] .story-paragraph:has(details[open]) .phrase[data-reading] .match {
+  background: none;
+}
+
+.line-audio {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  min-height: 0;
+  padding: 0;
+  margin-right: 0.25rem;
+  color: var(--accent);
+  vertical-align: middle;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+.paragraph-audio {
+  display: grid;
+  grid-area: 1 / 2;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  min-height: 0;
+  padding: 0;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  border-radius: 50%;
+}
+
+.word[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+}
+
+/* Leaves room for the last words above the sheet. */
+.story:has(.word-sheet) {
+  padding-bottom: 16rem;
+}
+
+.word-sheet {
+  position: fixed;
+  inset-inline: 0.75rem;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  gap: 0.875rem;
+  max-width: 36rem;
+  padding: 1.125rem;
+  margin-inline: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.25);
+}
+
+.word-sheet > .round {
+  padding: 0;
+  color: var(--text);
+  background: none;
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+}
+
+.word-sheet strong {
+  display: block;
+  padding-right: 3.5rem;
+  font-size: 1.375rem;
+}
+
+.word-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  align-items: center;
+}
+
+.word-actions .muted {
+  flex: 1;
+}
+
+.reader-practice {
+  justify-self: start;
+}
+
+.reader-sentence {
+  display: block;
+
 .lesson-video {
   display: block;
   width: min(100%, 75dvh * 16 / 9);
