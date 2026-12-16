@@ -1,20 +1,29 @@
 import type { SentenceLevel } from '../levels'
 import type { Language, ReaderWord, ReaderWordInput } from '../types'
+import { cutByColor, matchColors, type ColorRange } from './colors'
 import { splitLines, type Timings } from './lines'
 
 const TEXTS = import.meta.glob<string>('./stories/*/*.txt', { query: '?raw', import: 'default' })
 const SOUNDS = import.meta.glob<string>('./stories/*/*.mp3', { query: '?url', import: 'default' })
 const TIMINGS = import.meta.glob<Timings>('./stories/*/*.json', { import: 'default' })
+const COLORS = import.meta.glob<string>('./stories/*/colors-*.txt', { query: '?raw', import: 'default' })
 const MEANINGS = import.meta.glob<string>('./stories/meanings-*.txt', { query: '?raw', import: 'default' })
 
 /** The language the meanings and translations are in. */
 export const translationOf = (language: Language): Language => (language === 'EN' ? 'ES' : 'EN')
 
-/** A piece of a paragraph: words to tap, or the text between them. */
-export interface Piece {
+/** A piece of a text. The same color in the translation has the same meaning. */
+export interface ColoredText {
   text: string
+  color?: number
+}
+
+/** A piece of a paragraph: words to tap, or the text between them. */
+export interface Piece extends ColoredText {
   /** Missing on names, spaces and punctuation. */
   word?: ReaderWordInput
+  /** Only on an expression that has more than one color. */
+  parts?: ColoredText[]
 }
 
 export interface StoryLine {
@@ -25,7 +34,7 @@ export interface StoryLine {
 
 export interface Paragraph {
   lines: StoryLine[]
-  translation: string
+  translation: ColoredText[]
 }
 
 export interface Story {
@@ -140,6 +149,37 @@ function toPhrases(
   })
 }
 
+/** An expression to tap stays in one piece, also when it has more than one color. */
+function colorPieces(pieces: Piece[], offset: number, ranges: ColorRange[]): Piece[] {
+  let start = offset
+  return pieces.flatMap((piece) => {
+    const at = start
+    start += piece.text.length
+    const parts = cutByColor(piece.text, at, ranges)
+    if (!piece.word) return parts
+    return parts.length === 1 ? { ...piece, color: parts[0].color } : { ...piece, parts }
+  })
+}
+
+const plainText = (paragraph: string) => splitLines(paragraph).map(({ text }) => text).join(' ')
+
+/** The same file is used from both sides: an English story translated to Spanish, and the other way around. */
+async function loadColors(id: string, language: Language) {
+  const load = async (from: Language, to: Language) =>
+    (await COLORS[`./stories/${id}/colors-${from}-${to}.txt`.toLowerCase()]?.())?.trim().split('\n\n')
+  const other = translationOf(language)
+  const matches = await load(language, other)
+  const reversed = matches ? undefined : await load(other, language)
+  return (index: number, text: string, translation: string) => {
+    if (reversed) {
+      const { left, right } = matchColors(reversed[index] ?? '', translation, text)
+      return { text: right, translation: left }
+    }
+    const { left, right } = matchColors(matches?.[index] ?? '', text, translation)
+    return { text: left, translation: right }
+  }
+}
+
 /** Every story in a language, easiest first. */
 export async function loadStories(language: Language): Promise<Story[]> {
   const code = language.toLowerCase()
@@ -160,14 +200,25 @@ export async function loadStories(language: Language): Promise<Story[]> {
       const level = id.split('-')[0]
       const meanings = new Map([...(glossary.sections.get('all') ?? []), ...(glossary.sections.get(level) ?? [])])
       const times = (await TIMINGS[`./stories/${id}/${code}.json`]?.()) ?? {}
-      const parsed = paragraphs.map((paragraph, index) => ({
-        lines: splitLines(paragraph).map(({ text, phrases }) => ({
-          phrases: toPhrases(phrases, withoutLooseQuotes(text), id, language, glossary.names, meanings),
+      const colorsOf = await loadColors(id, language)
+      const parsed = paragraphs.map((paragraph, index) => {
+        const translation = plainText(translations[index])
+        const colors = colorsOf(index, plainText(paragraph), translation)
+        let offset = 0
+        const lines = splitLines(paragraph).map(({ text, phrases }) => ({
+          phrases: toPhrases(phrases, withoutLooseQuotes(text), id, language, glossary.names, meanings).map(
+            (pieces, phrase) => {
+              const colored = colorPieces(pieces, offset, colors.text)
+              // The space after a phrase isn't part of it.
+              offset += phrases[phrase].length + 1
+              return colored
+            },
+          ),
           // After a change to the text, the line has no sound until it is recorded again.
           times: times[text]?.length === phrases.length + 1 ? times[text] : undefined,
-        })),
-        translation: splitLines(translations[index]).map(({ text }) => text).join(' '),
-      }))
+        }))
+        return { lines, translation: cutByColor(translation, 0, colors.translation) }
+      })
       const words = new Map<string, ReaderWordInput>()
       for (const { word } of parsed.flatMap(({ lines }) => lines.flatMap(({ phrases }) => phrases.flat()))) {
         if (word && !words.has(wordKey(word))) words.set(wordKey(word), word)

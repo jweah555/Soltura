@@ -1965,11 +1965,37 @@ kbd {
   cursor: pointer;
 }
 
-.story-paragraph details p {
-  padding: 0.75rem 1rem;
+.translation {
+  padding: 0.5rem 1rem 0.75rem;
   color: var(--muted);
   background: var(--surface);
   border-radius: 0.875rem;
+}
+
+.translation p {
+  line-height: 1.9;
+}
+
+.translation .switch {
+  width: fit-content;
+  min-height: 2.25rem;
+  column-gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.translation .switch input {
+  grid-row: 1;
+  width: 2.375rem;
+  height: 1.375rem;
+}
+
+.translation .switch input::before {
+  width: 1rem;
+  height: 1rem;
+}
+
+.translation .switch input:checked::before {
+  transform: translateX(1rem);
 }
 
 .word {
@@ -2013,6 +2039,85 @@ kbd {
 
 /* Saved words get their own color back when the phrase has been read. */
 .phrase[data-reading] .word {
+  background: none;
+}
+
+/* The story and its translation share colors while the translation is open. None is blue, the color of what is being read. */
+[data-color='0'] {
+  --match: light-dark(#fdf07c, #5c5212);
+}
+
+[data-color='1'] {
+  --match: light-dark(#f6b3d1, #6d2f4d);
+}
+
+[data-color='2'] {
+  --match: light-dark(#b5e6a6, #2f5a2a);
+}
+
+[data-color='3'] {
+  --match: light-dark(#f7c587, #6e4517);
+}
+
+[data-color='4'] {
+  --match: light-dark(#ccbcfb, #493a7c);
+}
+
+[data-color='5'] {
+  --match: light-dark(#d3d6da, #4a5155);
+}
+
+[data-color='6'] {
+  --match: light-dark(#9eebdd, #12594f);
+}
+
+[data-color='7'] {
+  --match: light-dark(#f5aba0, #73342b);
+}
+
+[data-color='8'] {
+  --match: light-dark(#def08a, #4c5a14);
+}
+
+[data-color='9'] {
+  --match: light-dark(#e2cba8, #5c4930);
+}
+
+[data-color='10'] {
+  --match: light-dark(#eab2f2, #653070);
+}
+
+[data-color='11'] {
+  --match: light-dark(#c8f5d4, #2c5f4c);
+}
+
+.story[data-colors] .story-paragraph:has(details[open]) .match[data-color] {
+  padding-block: 0.25em;
+  color: var(--text);
+  background: var(--match);
+  border-radius: 0.25em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.story[data-colors] .story-paragraph:has(details[open]) .match[data-color][data-from-previous] {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.story[data-colors] .story-paragraph:has(details[open]) .match[data-color][data-to-next] {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* Saved words are underlined instead, so that their orange isn't taken for a match. */
+.story[data-colors] .story-paragraph:has(details[open]) .word[data-status='LEARNING'] {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.25em;
+  background: none;
+}
+
+.story[data-colors] .story-paragraph:has(details[open]) .phrase[data-reading] .match {
   background: none;
 }
 

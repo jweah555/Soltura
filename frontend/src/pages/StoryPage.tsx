@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Square, Volume2, X } from 'lucide-react'
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { api } from '../api'
 import { playPart, stop } from '../audio'
 import { ErrorMessage } from '../components/ErrorMessage'
 import type { SentenceLevel } from '../levels'
 import { useReaderWords, useStories } from '../queries'
-import { useSaveOnTap } from '../reader/settings'
+import { setColors, useColors, useSaveOnTap } from '../reader/settings'
 import { translationOf, wordKey, type Piece, type Story, type StoryLine } from '../reader/stories'
 import { LANGUAGE_NAMES, LANGUAGES, type Language, type ReaderWord, type ReaderWordInput } from '../types'
 
@@ -49,6 +49,42 @@ const spokenPhrases = ({ phrases, times }: StoryLine, lineId: string): SpokenPhr
         end: times[times.length - 1],
       }))
     : []
+
+/** Neighboring pieces with the same color, so that the color also covers the spaces between them. */
+function colorRuns(pieces: Piece[]) {
+  const runs: { color?: number; first: number; pieces: Piece[] }[] = []
+  for (const [index, piece] of pieces.entries()) {
+    const run = runs.at(-1)
+    if (run && !piece.parts && !run.pieces[0].parts && run.color === piece.color) run.pieces.push(piece)
+    else runs.push({ color: piece.color, first: index, pieces: [piece] })
+  }
+  return runs
+}
+
+const firstColor = (piece?: Piece) => (piece?.parts?.[0] ?? piece)?.color
+const lastColor = (piece?: Piece) => (piece?.parts?.at(-1) ?? piece)?.color
+
+interface MatchProps {
+  color?: number
+  /** The colors on both sides. The corners are only round where the color changes. */
+  before?: number
+  after?: number
+  children: ReactNode
+}
+
+function Match({ color, before, after, children }: MatchProps) {
+  if (color === undefined) return children
+  return (
+    <span
+      className="match"
+      data-color={color}
+      data-from-previous={color === before || undefined}
+      data-to-next={color === after || undefined}
+    >
+      {children}
+    </span>
+  )
+}
 
 /** Plays one sentence or paragraph at a time, and says which phrase is being read. */
 function useStorySound(story: Story, language: Language) {
@@ -108,6 +144,7 @@ function StoryText({ story, language }: { story: Story; language: Language }) {
   const queryClient = useQueryClient()
   const saved = useReaderWords(language)
   const saveOnTap = useSaveOnTap()
+  const colors = useColors()
   const { reading, failed, listen } = useStorySound(story, language)
   const [openId, setOpenId] = useState<string | null>(null)
   const [open, setOpen] = useState<ReaderWordInput | null>(null)
@@ -143,7 +180,7 @@ function StoryText({ story, language }: { story: Story; language: Language }) {
     if (saveOnTap && saved.data && !byKey.has(wordKey(word))) learn.mutate(word)
   }
 
-  function renderPiece({ text, word }: Piece, id: string) {
+  function renderPiece({ text, word, parts }: Piece, id: string, before?: number, after?: number) {
     if (!word) return text
     return (
       <button
@@ -157,7 +194,16 @@ function StoryText({ story, language }: { story: Story; language: Language }) {
           tap(word, id)
         }}
       >
-        {text}
+        {parts?.map((part, index) => (
+          <Match
+            key={index}
+            color={part.color}
+            before={index === 0 ? before : parts[index - 1].color}
+            after={index === parts.length - 1 ? after : parts[index + 1].color}
+          >
+            {part.text}
+          </Match>
+        )) ?? text}
       </button>
     )
   }
@@ -178,7 +224,7 @@ function StoryText({ story, language }: { story: Story; language: Language }) {
   })
 
   return (
-    <article className="story">
+    <article className="story" data-colors={colors || undefined}>
       <h1 lang={code}>{story.title}</h1>
       <ErrorMessage error={saved.error} onRetry={() => saved.refetch()} />
       {spoken.map(({ lines, translation: translated, audio }, paragraph) => {
@@ -205,11 +251,25 @@ function StoryText({ story, language }: { story: Story; language: Language }) {
                     )}
                     {phrases.map((pieces, phrase) => {
                       const phraseId = `${lineId}-${phrase}`
+                      const runs = colorRuns(pieces)
+                      // A color can go on from one spoken phrase to the next.
+                      const previous = lastColor(phrases[phrase - 1]?.at(-1))
+                      const last = lastColor(pieces.at(-1))
+                      const next = firstColor(phrases[phrase + 1]?.[0])
                       return (
                         <Fragment key={phraseId}>
                           <span className="phrase" data-reading={reading?.phrase === phraseId || undefined}>
-                            {pieces.map((piece, index) => renderPiece(piece, `${phraseId}-${index}`))}
-                          </span>{' '}
+                            {runs.map(({ color, first, pieces: run }, position) => {
+                              const before = position === 0 ? previous : lastColor(runs[position - 1].pieces.at(-1))
+                              const after = position === runs.length - 1 ? next : firstColor(runs[position + 1].pieces[0])
+                              return (
+                                <Match key={first} color={color} before={before} after={after}>
+                                  {run.map((piece, index) => renderPiece(piece, `${phraseId}-${first + index}`, before, after))}
+                                </Match>
+                              )
+                            })}
+                          </span>
+                          <Match color={last === next ? last : undefined} before={last} after={next}>{' '}</Match>
                         </Fragment>
                       )
                     })}
@@ -231,7 +291,17 @@ function StoryText({ story, language }: { story: Story; language: Language }) {
             {failed?.split('-')[0] === id && <p className="muted" role="status">Couldn’t play the audio. Try again.</p>}
             <details>
               <summary>Show in {LANGUAGE_NAMES[translation]}</summary>
-              <p lang={translation.toLowerCase()}>{translated}</p>
+              <div className="translation">
+                <label className="switch">
+                  Colors
+                  <input type="checkbox" role="switch" checked={colors} onChange={(event) => setColors(event.target.checked)} />
+                </label>
+                <p lang={translation.toLowerCase()}>
+                  {translated.map(({ text, color }, index) => (
+                    <span key={index} className="match" data-color={color}>{text}</span>
+                  ))}
+                </p>
+              </div>
             </details>
           </div>
         )

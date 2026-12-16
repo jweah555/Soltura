@@ -12,6 +12,21 @@ first line is the title.
 An entry can be several words, such as `got on=subió`. The longest one that fits is used, and the reader saves it whole.
 A word without an entry can't be tapped.
 
+## Colors
+
+`colors-en-es.txt` and `colors-fr-en.txt` say which words of a story and its translation mean the same. They get the
+same color while the translation is open. Each line is one sentence: `The=El / blue=azul / bus=autobús`.
+
+- The pairs go in the order of the first language. The second one can have another order.
+- Words that only make sense together stay together: `Every=Todas las`.
+- `does + go=se va / not=no`: words that belong together but are apart in the text.
+- `for=` or `=los`: a word with nothing to match. It gets no color, but has to be listed.
+- `bring=tráe~ / me=~me`: two parts of one word.
+
+After changing a story, change these too and check them from the frontend folder:
+
+    node --experimental-strip-types scripts/check-colors.ts
+
 ## Phrases and audio
 
 ` | ` in a story marks where one phrase ends and the next begins. The reader doesn't see it. While a paragraph plays, its
