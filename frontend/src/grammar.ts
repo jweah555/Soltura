@@ -60,4 +60,69 @@ export const GRAMMAR_LESSONS: GrammarLesson[] = [
       },
     ],
   },
+  {
+    id: 'spanish-to-english',
+    language: 'EN',
+    title: 'Ya sabes más inglés de lo que crees',
+    summary: 'Seis reglas para convertir palabras del español al inglés',
+    length: '7 minutes',
+    video: '/grammar/spanish-to-english.mp4',
+    poster: '/grammar/spanish-to-english.jpg',
+    points: [
+      {
+        title: '1. Palabras con -al',
+        rule: 'Se escriben igual, pero la fuerza cambia.',
+        examples: [
+          { text: 'animal', meaning: 'animal' },
+          { text: 'hospital', meaning: 'hospital' },
+          { text: 'current', meaning: 'actual (¡cuidado!: «actual» en inglés significa «real»)' },
+        ],
+      },
+      {
+        title: '2. De -ario a -ary',
+        rule: 'Quita «io» y pon «y».',
+        examples: [
+          { text: 'salary', meaning: 'salario' },
+          { text: 'secretary', meaning: 'secretario' },
+          { text: 'calendar', meaning: 'calendario (no sigue la regla)' },
+        ],
+      },
+      {
+        title: '3. Quita la última vocal',
+        rule: 'Muchas palabras pierden la «o» o la «a» del final.',
+        examples: [
+          { text: 'map', meaning: 'mapa' },
+          { text: 'document', meaning: 'documento' },
+          { text: 'The plant is perfect.', meaning: 'La planta es perfecta.' },
+        ],
+      },
+      {
+        title: '4. Una letra, varios sonidos',
+        rule: 'La «a» y la «i» cambian de sonido. La «b» y la «v» suenan diferente.',
+        examples: [
+          { text: 'cat, table, panda', meaning: 'gato, mesa, panda' },
+          { text: 'fish, tiger', meaning: 'pez, tigre' },
+          { text: 'bat, vampire', meaning: 'murciélago, vampiro' },
+        ],
+      },
+      {
+        title: '5. -ante y -ente',
+        rule: 'Quita la última «e».',
+        examples: [
+          { text: 'elegant', meaning: 'elegante' },
+          { text: 'president', meaning: 'presidente' },
+          { text: 'interesting', meaning: 'interesante (no sigue la regla)' },
+        ],
+      },
+      {
+        title: '6. De -mente a -ly',
+        rule: 'Toma la palabra en inglés y agrega -ly.',
+        examples: [
+          { text: 'finally', meaning: 'finalmente' },
+          { text: 'perfectly', meaning: 'perfectamente' },
+          { text: 'currently', meaning: 'actualmente (¡cuidado!: «actually» significa «en realidad»)' },
+        ],
+      },
+    ],
+  },
 ]

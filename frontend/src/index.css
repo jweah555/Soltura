@@ -1298,6 +1298,7 @@ a.tile:hover {
 
 .review-message {
   align-self: center;
+  max-height: 100%;
   gap: 0.875rem;
   padding: 2.5rem 1.5rem;
 }
@@ -2218,6 +2219,7 @@ kbd {
 
 .reader-sentence {
   display: block;
+}
 
 .lesson-video {
   display: block;
@@ -2234,5 +2236,28 @@ kbd {
 }
 
 .lesson-examples li {
+  display: grid;
+}
+
+.lesson-quiz {
+  margin-top: 0.875rem;
+}
+
+.quiz-prompt {
+  font-size: 1.5rem;
+}
+
+.quiz-options .rating {
+  border-radius: 1.5rem;
+}
+
+.quiz-missed {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+}
+
+.quiz-missed li {
   display: grid;
 }
