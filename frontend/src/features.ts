@@ -4,12 +4,14 @@ import {
   ChartNoAxesColumn,
   Ear,
   FileText,
+  GraduationCap,
   Keyboard,
   Layers,
   Library,
   ListChecks,
   MessageCircle,
   PencilLine,
+  NotebookText,
   Play,
   RotateCcw,
   TextCursorInput,
@@ -25,7 +27,7 @@ export interface SubFeature {
 }
 
 export interface Feature {
-  id: 'flashcards' | 'reader' | 'sentences' | 'blanks'
+  id: 'flashcards' | 'reader' | 'sentences' | 'blanks' | 'grammar'
   name: string
   navName: string
   path: string
@@ -96,4 +98,18 @@ export const BLANKS: Feature = {
   ],
 }
 
-export const FEATURES = [FLASHCARDS, READER, SENTENCES, BLANKS]
+export const GRAMMAR: Feature = {
+  id: 'grammar',
+  name: 'Grammar study',
+  navName: 'Grammar',
+  path: '/grammar',
+  tagline: 'Watch a short video and see how the language works.',
+  icon: GraduationCap,
+  ready: true,
+  parts: [
+    { name: 'Watch', description: 'Short animated lessons, one rule at a time', icon: Play },
+    { name: 'Read', description: 'The same rule in writing, with examples', icon: NotebookText },
+  ],
+}
+
+export const FEATURES = [FLASHCARDS, READER, SENTENCES, BLANKS, GRAMMAR]

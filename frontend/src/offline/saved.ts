@@ -36,10 +36,14 @@ async function currentStates(deckId: number, pending: PendingReview[]) {
   return cards.map((card) => ({ card, state: changed.get(card.id) ?? card.progress }))
 }
 
-function newCardsLeft(snapshot: Snapshot, pending: PendingReview[]) {
+function newCardsLeft(snapshot: Snapshot, pending: PendingReview[], deckId: number) {
   const today = localDay()
-  const started = pending.filter(({ before, reviewedAt }) => !before && localDay(Date.parse(reviewedAt)) === today)
-  const allowed = snapshot.day === today ? snapshot.progress.newCardsLeftToday : snapshot.user.newCardsPerDay
+  const started = pending.filter(
+    (review) => review.deckId === deckId && !review.before && localDay(Date.parse(review.reviewedAt)) === today,
+  )
+  const saved = snapshot.progress.decks.find((deck) => deck.deckId === deckId)
+  // Snapshots saved before the limit was per deck have no count for the deck.
+  const allowed = (snapshot.day === today ? saved?.newCardsLeftToday : undefined) ?? snapshot.user.newCardsPerDay
   return Math.max(0, allowed - started.length)
 }
 
@@ -105,12 +109,12 @@ export async function savedProgress(): Promise<Progress | undefined> {
         cardCount: states.length,
         newCount: states.filter(({ state }) => !state).length,
         dueCount: states.filter(({ state }) => state && isDue(state, now)).length,
+        newCardsLeftToday: newCardsLeft(snapshot, pending, id),
       }
     }),
   )
   return {
     streakDays,
-    newCardsLeftToday: newCardsLeft(snapshot, pending),
     week: Array.from({ length: WEEK_DAYS }, (_, index) => {
       const date = dayBefore(today, WEEK_DAYS - 1 - index)
       return { date, reviews: reviews.get(date) ?? 0 }
@@ -131,7 +135,7 @@ export async function offlineQueue(deckId: number, limit: number): Promise<Revie
     .sort((a, b) => Number(a.state?.state === 'REVIEW') - Number(b.state?.state === 'REVIEW'))
     .slice(0, limit)
   const unseen = states.filter(({ state }) => !state)
-  const newLeft = newCardsLeft(snapshot, pending)
+  const newLeft = newCardsLeft(snapshot, pending, deckId)
   let cards = [...due, ...unseen.slice(0, Math.min(limit - due.length, newLeft))]
   if (cards.length === 0) cards = started.filter(({ state }) => state && isDue(state, now)).slice(0, limit)
   return {

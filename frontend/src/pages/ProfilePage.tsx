@@ -50,7 +50,7 @@ export function ProfilePage() {
       </section>
       <section className="panel">
         <h2>New cards per day</h2>
-        <p className="muted">How many cards you start each day, across all your decks. Reviews don’t count.</p>
+        <p className="muted">How many new cards you can start each day in each deck. Reviews don’t count.</p>
         <ErrorMessage error={me.error} onRetry={() => me.refetch()} />
         {me.data && <NewCardsForm perDay={me.data.newCardsPerDay} />}
       </section>

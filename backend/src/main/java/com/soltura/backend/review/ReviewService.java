@@ -54,7 +54,7 @@ public class ReviewService {
         deckService.findOwned(userId, deckId);
         Instant now = Instant.now();
         Instant soon = now.plus(CardProgress.LEARN_AHEAD);
-        int newCardsLeft = newCardLimit.remaining(userId, TimeZones.parse(zone), now);
+        int newCardsLeft = newCardLimit.remaining(userId, deckId, TimeZones.parse(zone), now);
         List<CardProgress> cards = new ArrayList<>(
                 cardProgressRepository.findDue(userId, deckId, now, Limit.of(limit)));
         int newCards = Math.min(limit - cards.size(), newCardsLeft);
