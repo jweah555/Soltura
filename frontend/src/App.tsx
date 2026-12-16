@@ -14,6 +14,7 @@ import { FlipPage } from './pages/FlipPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { GrammarLessonPage } from './pages/GrammarLessonPage'
 import { GrammarPage } from './pages/GrammarPage'
+import { GrammarQuizPage } from './pages/GrammarQuizPage'
 import { HomePage } from './pages/HomePage'
 import { ImportDeckPage } from './pages/ImportDeckPage'
 import { ImportPage } from './pages/ImportPage'
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="/cards/decks/:deckId/flip/:amount" element={<FlipPage />} />
         <Route path="/cards/decks/:deckId/review" element={<ReviewPage />} />
         <Route path="/reader/words/:language/practice" element={<ReaderPracticePage />} />
+        <Route path="/grammar/:lessonId/quiz" element={<GrammarQuizPage />} />
         <Route path="/blanks/missed" element={<BlanksRoundPage key="missed" />} />
         <Route path="/blanks/:deckId/:order" element={<BlanksRoundPage key="deck" />} />
         <Route path="/blanks/spelling/:spelling/:deckId/:order" element={<BlanksRoundPage key="spelling" />} />
