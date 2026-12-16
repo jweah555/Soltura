@@ -2025,10 +2025,16 @@ kbd {
 }
 
 .phrase {
+  /* A line can only end at a space, so that punctuation stays with its word. */
+  white-space: nowrap;
   padding-block: 0.25em;
   border-radius: 0.3em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+
+.phrase .space {
+  white-space: normal;
 }
 
 /* The shadow widens the color without moving the text. */

@@ -31,6 +31,9 @@ function StoryLoader({ language, id }: { language: Language; id?: string }) {
   )
 }
 
+/** The spaces where a line can end. French has spaces inside « » and before ! ? ; : where it can't. */
+const LINE_BREAK = /((?<!«)\s+(?![!?;:»]))/
+
 /** The voices speak quickly, so the easier stories are played slower. */
 const SPEEDS: Partial<Record<SentenceLevel, number>> = { A1: 0.75, A2: 0.8, B1: 0.9 }
 
@@ -181,7 +184,11 @@ function StoryText({ story, language }: { story: Story; language: Language }) {
   }
 
   function renderPiece({ text, word, parts }: Piece, id: string, before?: number, after?: number) {
-    if (!word) return text
+    if (!word) {
+      return text.split(LINE_BREAK).map((part, index) =>
+        index % 2 === 1 ? <span key={`${id}-${index}`} className="space">{part}</span> : part,
+      )
+    }
     return (
       <button
         key={id}
