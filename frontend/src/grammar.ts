@@ -65,7 +65,7 @@ export const GRAMMAR_LESSONS: GrammarLesson[] = [
     language: 'EN',
     title: 'Ya sabes más inglés de lo que crees',
     summary: 'Seis reglas para convertir palabras del español al inglés',
-    length: '7 minutes',
+    length: '9 minutes',
     video: '/grammar/spanish-to-english.mp4',
     poster: '/grammar/spanish-to-english.jpg',
     points: [
@@ -112,6 +112,14 @@ export const GRAMMAR_LESSONS: GrammarLesson[] = [
           { text: 'elegant', meaning: 'elegante' },
           { text: 'president', meaning: 'presidente' },
           { text: 'interesting', meaning: 'interesante (no sigue la regla)' },
+        ],
+      },
+      {
+        title: 'Los dos sonidos de -ant y -ent',
+        rule: 'Suenan fuerte cuando la fuerza cae en la terminación. Si no, suenan suave, casi igual.',
+        examples: [
+          { text: 'ant, plant, tent, event', meaning: 'fuerte: hormiga, planta, carpa, evento' },
+          { text: 'elephant, elegant, president, intelligent', meaning: 'suave: elefante, elegante, presidente, inteligente' },
         ],
       },
       {
